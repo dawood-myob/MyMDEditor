@@ -1,0 +1,377 @@
+web/.dockerignore
+  s_cfcc974dec3dcd::t_341dd6c6ff4b99 1-8
+web/.env.example
+  s_cfcc974dec3dcd::t_117c4a015644e6 1-15
+web/docker-compose.yml
+  s_cfcc974dec3dcd::t_2188737af09c7c 1-35
+web/.gitignore
+  s_cfcc974dec3dcd::t_58ce201e19939f 1-6
+web/Dockerfile
+  s_cfcc974dec3dcd::t_cec0e05d3722e3 1-51
+web/README.md
+  s_cfcc974dec3dcd::t_3f91bc94217a4c 1-136
+web/client/index.html
+  s_cfcc974dec3dcd::t_9303b17eb268f9 1-14
+web/client/package-lock.json
+  s_cfcc974dec3dcd::t_231a72e0dbbee9 1-3296
+web/client/package.json
+  s_cfcc974dec3dcd::t_55ed7d3094625f 1-55
+web/client/public/favicon.svg
+  s_cfcc974dec3dcd::t_792ab0293c6a9d 1
+web/client/src/App.tsx
+  s_cfcc974dec3dcd::t_bb4cfa7a76c3b1 1-40
+web/client/src/api/client.ts
+  s_cfcc974dec3dcd::t_8a97bc5ab42972 1-58
+web/client/src/api/types.ts
+  s_cfcc974dec3dcd::t_56e8c6edf72b5d 1-58
+web/client/src/app/AppHeader.tsx
+  s_cfcc974dec3dcd::t_f1e269b910285e 1-58
+web/client/src/app/Brand.tsx
+  s_cfcc974dec3dcd::t_22c3096bdb1092 1-20
+web/client/src/app/ErrorBoundary.tsx
+  s_cfcc974dec3dcd::t_810bca914ef4bb 1-50
+web/client/src/app/PasswordField.tsx
+  s_cfcc974dec3dcd::t_9c221a4a2ff686 1-116
+web/client/src/app/Splash.tsx
+  s_cfcc974dec3dcd::t_51598b8c9e2027 1-14
+web/client/src/app/UserMenu.tsx
+  s_cfcc974dec3dcd::t_9789943de5d6d2 1-172
+web/client/src/app/__tests__/ConfirmDialog.test.tsx
+  s_cfcc974dec3dcd::t_4dfacc70c81c57 1-136
+web/client/src/app/__tests__/UserMenu.test.tsx
+  s_cfcc974dec3dcd::t_a9692e496cba4b 1-134
+web/client/src/app/__tests__/routing.test.tsx
+  s_cfcc974dec3dcd::t_fa19b49f05f501 1-305
+web/client/src/app/__tests__/utils.test.ts
+  s_cfcc974dec3dcd::t_1c9dfcf69fcad9 1-61
+web/client/src/app/auth.tsx
+  s_cfcc974dec3dcd::t_40aab0859e071e 1-64
+web/client/src/app/endpoints.ts
+  s_cfcc974dec3dcd::t_4ee2d83b9cc107 1-34
+web/client/src/app/errors.ts
+  s_cfcc974dec3dcd::t_1a81bd8dcd50bc 1-56
+web/client/src/app/guards.tsx
+  s_cfcc974dec3dcd::t_01b91a7fae23c2 1-68
+web/client/src/app/nav.ts
+  s_cfcc974dec3dcd::t_ebde1bdce2f265 1-36
+web/client/src/app/roles.ts
+  s_cfcc974dec3dcd::t_a9ab3097432679 1-22
+web/client/src/app/test-utils.tsx
+  s_cfcc974dec3dcd::t_5fcf107e518364 1-109
+web/client/src/app/theme.tsx
+  s_cfcc974dec3dcd::t_e6de81ef6f511b 1-40
+web/client/src/app/ui/Badge.tsx
+  s_cfcc974dec3dcd::t_a4f90ccbfd3ead 1-11
+web/client/src/app/ui/ConfirmDialog.tsx
+  s_cfcc974dec3dcd::t_aea28d4db2b571 1-117
+web/client/src/app/ui/EmptyState.tsx
+  s_cfcc974dec3dcd::t_b0b71790dbeb12 1-12
+web/client/src/app/ui/Modal.tsx
+  s_cfcc974dec3dcd::t_6d6626d89c0a05 1-139
+web/client/src/app/ui/Skeleton.tsx
+  s_cfcc974dec3dcd::t_cd884c268bad38 1-23
+web/client/src/app/ui/Spinner.tsx
+  s_cfcc974dec3dcd::t_1d2c3c9147d51f 1-11
+web/client/src/app/ui/Toast.tsx
+  s_cfcc974dec3dcd::t_5a69162b3b2dc4 1-96
+web/client/src/app/ui/icons.tsx
+  s_cfcc974dec3dcd::t_b16afa9221eedb 1-46
+web/client/src/app/ui/index.ts
+  s_cfcc974dec3dcd::t_36128a22f4797f 1-8
+web/client/src/app/utils.ts
+  s_cfcc974dec3dcd::t_4a9903332d01d9 1-109
+web/client/src/main.tsx
+  s_cfcc974dec3dcd::t_31ca07e831438c 1-28
+web/client/src/pages/AdminUsersPage.tsx
+  s_cfcc974dec3dcd::t_707d53e25487b1 1-25
+web/client/src/pages/ChangePasswordPage.tsx
+  s_cfcc974dec3dcd::t_5c5e35434126b3 1-138
+web/client/src/pages/CompanyDetailPage.tsx
+  s_cfcc974dec3dcd::t_290f67f441f1fa 1-88
+web/client/src/pages/LoginPage.tsx
+  s_cfcc974dec3dcd::t_0ebbd8e6e2ffb5 1-165
+web/client/src/pages/NotFoundPage.tsx
+  s_cfcc974dec3dcd::t_20de9ee060b5e3 1-16
+web/client/src/pages/PlatformPage.tsx
+  s_cfcc974dec3dcd::t_419b982afbe92b 1-376
+web/client/src/pages/UsersManager.tsx
+  s_cfcc974dec3dcd::t_39b32b23ae2eb1 1-487
+web/client/src/pages/__tests__/PlatformPage.test.tsx
+  s_cfcc974dec3dcd::t_89c117f5255b7e 1-163
+web/client/src/pages/__tests__/UsersManager.test.tsx
+  s_cfcc974dec3dcd::t_00e0b152ecf87b 1-273
+web/client/src/styles/app.css
+  s_cfcc974dec3dcd::t_174e035e992097 1-220
+web/client/src/styles/base.css
+  s_cfcc974dec3dcd::t_fc670cc7def379 1-41
+web/client/src/styles/tokens.css
+  s_cfcc974dec3dcd::t_7d85f56af8958b 1-57
+web/client/src/styles/workspace.css
+  s_cfcc974dec3dcd::t_7f871d6054dd02 1-483
+web/client/src/test-setup.ts
+  s_cfcc974dec3dcd::t_0796dbda64a144 1
+web/client/src/workspace/WorkspacePage.tsx
+  s_cfcc974dec3dcd::t_1b7cdd6e8ab4f6 1-68
+web/client/src/workspace/components.test.tsx
+  s_cfcc974dec3dcd::t_abea3e429927f3 1-143
+web/client/src/workspace/editor/EditorPanel.tsx
+  s_cfcc974dec3dcd::t_1e3d1a51feae23 1-343
+web/client/src/workspace/editor/EditorToolbar.tsx
+  s_cfcc974dec3dcd::t_742dfed7f2465f 1-128
+web/client/src/workspace/editor/PresenceAvatars.tsx
+  s_cfcc974dec3dcd::t_59ee808c4e37c6 1-43
+web/client/src/workspace/editor/cmTheme.ts
+  s_cfcc974dec3dcd::t_f15f03533df0fb 1-69
+web/client/src/workspace/editor/commands.ts
+  s_cfcc974dec3dcd::t_e426a4bc3f8dcf 1-183
+web/client/src/workspace/explorer/ExplorerPanel.tsx
+  s_cfcc974dec3dcd::t_22c9eafdebdeb0 1-635
+web/client/src/workspace/explorer/InlineName.tsx
+  s_cfcc974dec3dcd::t_a69071746d104e 1-104
+web/client/src/workspace/explorer/MoveDialog.tsx
+  s_cfcc974dec3dcd::t_24bdc8ed3ca8ab 1-54
+web/client/src/workspace/explorer/useExpanded.ts
+  s_cfcc974dec3dcd::t_e483fb24a8f7fc 1-48
+web/client/src/workspace/header/ShortcutsDialog.tsx
+  s_cfcc974dec3dcd::t_cfcc7a58f73473 1-74
+web/client/src/workspace/header/TransferMenus.tsx
+  s_cfcc974dec3dcd::t_bf0a773de0f22b 1-119
+web/client/src/workspace/header/WorkspaceHeader.tsx
+  s_cfcc974dec3dcd::t_304066c9baf0f4 1-76
+web/client/src/workspace/history/HistoryPanel.tsx
+  s_cfcc974dec3dcd::t_39928b687e00e8 1-173
+web/client/src/workspace/history/VersionModal.tsx
+  s_cfcc974dec3dcd::t_3222fa1fa3cb9a 1-103
+web/client/src/workspace/layout/DockContext.ts
+  s_cfcc974dec3dcd::t_434775907366e0 1-18
+web/client/src/workspace/layout/DockController.ts
+  s_cfcc974dec3dcd::t_deff73c6ff6c49 1-584
+web/client/src/workspace/layout/DockHost.tsx
+  s_cfcc974dec3dcd::t_d05bfad4418451 1-96
+web/client/src/workspace/layout/GroupActions.tsx
+  s_cfcc974dec3dcd::t_a57e158ca6a5a4 1-70
+web/client/src/workspace/layout/MobileLayout.tsx
+  s_cfcc974dec3dcd::t_0cc9ca874480ef 1-60
+web/client/src/workspace/layout/Rail.tsx
+  s_cfcc974dec3dcd::t_cc55402a0dbe5b 1-35
+web/client/src/workspace/layout/ViewMenu.tsx
+  s_cfcc974dec3dcd::t_248d38c73e8d50 1-141
+web/client/src/workspace/layout/dockUtil.test.ts
+  s_cfcc974dec3dcd::t_c9140f1fef3751 1-37
+web/client/src/workspace/layout/dockUtil.ts
+  s_cfcc974dec3dcd::t_bd2ef30c403b9b 1-58
+web/client/src/workspace/layout/useMediaQuery.ts
+  s_cfcc974dec3dcd::t_9d2f6763405d02 1-15
+web/client/src/workspace/lib/color.ts
+  s_cfcc974dec3dcd::t_664f2bf4598861 1-40
+web/client/src/workspace/lib/diff.ts
+  s_cfcc974dec3dcd::t_02fe66543b10b8 1-159
+web/client/src/workspace/lib/format.ts
+  s_cfcc974dec3dcd::t_42fb9a5b4895cd 1-67
+web/client/src/workspace/lib/layoutState.test.ts
+  s_cfcc974dec3dcd::t_29c307afc8bc88 1-178
+web/client/src/workspace/lib/layoutState.ts
+  s_cfcc974dec3dcd::t_4adb1bc37b8a35 1-354
+web/client/src/workspace/lib/markdown.test.ts
+  s_cfcc974dec3dcd::t_353a1b63ff5992 1-86
+web/client/src/workspace/lib/markdown.ts
+  s_cfcc974dec3dcd::t_6ae6642ddaebbe 1-156
+web/client/src/workspace/lib/misc.test.ts
+  s_cfcc974dec3dcd::t_cc3a496526530e 1-140
+web/client/src/workspace/lib/names.ts
+  s_cfcc974dec3dcd::t_556bf860130945 1-57
+web/client/src/workspace/lib/outline.test.ts
+  s_cfcc974dec3dcd::t_1f3c207d2d994c 1-65
+web/client/src/workspace/lib/outline.ts
+  s_cfcc974dec3dcd::t_5f3aa3f8b6a6ff 1-145
+web/client/src/workspace/lib/paths.ts
+  s_cfcc974dec3dcd::t_54b4da18cd1be4 1-28
+web/client/src/workspace/lib/scrollmap.ts
+  s_cfcc974dec3dcd::t_aa4520f5bdcee6 1-108
+web/client/src/workspace/lib/shims.d.ts
+  s_cfcc974dec3dcd::t_7427bdf5e950d8 1-12
+web/client/src/workspace/lib/snippet.ts
+  s_cfcc974dec3dcd::t_cb95db50cca482 1-45
+web/client/src/workspace/lib/tree.test.ts
+  s_cfcc974dec3dcd::t_bf307c7e304439 1-94
+web/client/src/workspace/lib/tree.ts
+  s_cfcc974dec3dcd::t_d70f15712424a2 1-210
+web/client/src/workspace/lib/zip.ts
+  s_cfcc974dec3dcd::t_7f96f895165cf8 1-48
+web/client/src/workspace/outline/OutlinePanel.tsx
+  s_cfcc974dec3dcd::t_8cb58d9d78479f 1-129
+web/client/src/workspace/preview/PreviewPanel.tsx
+  s_cfcc974dec3dcd::t_0a518c810974d5 1-165
+web/client/src/workspace/search/SearchBox.tsx
+  s_cfcc974dec3dcd::t_b618501f9a4860 1-155
+web/client/src/workspace/search/SearchResults.tsx
+  s_cfcc974dec3dcd::t_ff6068ca0a9ce4 1-77
+web/client/src/workspace/state/WorkspaceContext.tsx
+  s_cfcc974dec3dcd::t_48b08120d9c104 1-102
+web/client/src/workspace/state/bus.ts
+  s_cfcc974dec3dcd::t_c0457aad69aedc 1-63
+web/client/src/workspace/state/transfer.ts
+  s_cfcc974dec3dcd::t_ca1593b626bdfd 1-97
+web/client/src/workspace/state/useCollab.ts
+  s_cfcc974dec3dcd::t_237ba4270e8ebc 1-239
+web/client/src/workspace/state/useDocText.ts
+  s_cfcc974dec3dcd::t_22d7ea5f4cb470 1-29
+web/client/src/workspace/state/usePersisted.ts
+  s_cfcc974dec3dcd::t_11d3f0c9038d6b 1-36
+web/client/src/workspace/state/useTreeData.ts
+  s_cfcc974dec3dcd::t_82fd3b7329d64e 1-268
+web/client/src/workspace/ui/Dialogs.tsx
+  s_cfcc974dec3dcd::t_baeadc3a44632d 1-186
+web/client/src/workspace/ui/Menu.tsx
+  s_cfcc974dec3dcd::t_d815d99bcbae57 1-249
+web/client/src/workspace/ui/Modal.tsx
+  s_cfcc974dec3dcd::t_f09d768859458c 1-85
+web/client/src/workspace/ui/PanelBoundary.tsx
+  s_cfcc974dec3dcd::t_6e9d6d69d450f6 1-45
+web/client/src/workspace/ui/Toast.tsx
+  s_cfcc974dec3dcd::t_13a5260d213674 1-85
+web/client/src/workspace/ui/icons.tsx
+  s_cfcc974dec3dcd::t_966f2b75f3ea1c 1-78
+web/client/tsconfig.json
+  s_cfcc974dec3dcd::t_100a647d05b51e 1-19
+web/client/vite.config.ts
+  s_cfcc974dec3dcd::t_af3f646586b3f4 1-18
+web/docs/API.md
+  s_cfcc974dec3dcd::t_08bcd3b2118781 1-160
+web/server/.gitignore
+  s_cfcc974dec3dcd::t_3f860ff082cebb 1-6
+web/server/package-lock.json
+  s_cfcc974dec3dcd::t_718cf7127850ae 1-4558
+web/server/package.json
+  s_cfcc974dec3dcd::t_c89eabc3bb8c01 1-48
+web/server/scripts/backup.ts
+  s_cfcc974dec3dcd::t_71d7d02a510d00 1
+web/server/scripts/copy-assets.mjs
+  s_cfcc974dec3dcd::t_188462bab2aa03 1-10
+web/server/src/app.ts
+  s_cfcc974dec3dcd::t_d5917dbf7c877b 1-231
+web/server/src/assets/export.css
+  s_cfcc974dec3dcd::t_13a3acc23a8e6f 1-59
+web/server/src/auth/guard.ts
+  s_cfcc974dec3dcd::t_fa500f75c2c142 1-71
+web/server/src/auth/password.ts
+  s_cfcc974dec3dcd::t_82a7e6a3340d47 1-35
+web/server/src/auth/permissions.ts
+  s_cfcc974dec3dcd::t_beea93e92e6dc4 1-13
+web/server/src/auth/routes.ts
+  s_cfcc974dec3dcd::t_5d64cca77377c5 1-110
+web/server/src/auth/sessions.ts
+  s_cfcc974dec3dcd::t_f9af6a516e51da 1-88
+web/server/src/auth/throttle.ts
+  s_cfcc974dec3dcd::t_5bd3ce83f26f15 1-66
+web/server/src/backup-cli.ts
+  s_cfcc974dec3dcd::t_1a2417ea98fa1b 1-13
+web/server/src/config.ts
+  s_cfcc974dec3dcd::t_309e74ae506058 1-97
+web/server/src/context.ts
+  s_cfcc974dec3dcd::t_e7b012cc5af3c6 1-55
+web/server/src/db/connection.ts
+  s_cfcc974dec3dcd::t_3536ce6cf06e13 1-97
+web/server/src/db/migrations.ts
+  s_cfcc974dec3dcd::t_b63816f6254085 1-128
+web/server/src/index.ts
+  s_cfcc974dec3dcd::t_cb22300650559d 1-36
+web/server/src/lib/backup.ts
+  s_cfcc974dec3dcd::t_f50eecc99a388f 1-68
+web/server/src/lib/errors.ts
+  s_cfcc974dec3dcd::t_1db75c9c1f7118 1-32
+web/server/src/lib/http.ts
+  s_cfcc974dec3dcd::t_a75e8ed6eb0f7f 1-5
+web/server/src/lib/ids.ts
+  s_cfcc974dec3dcd::t_1d2086645bfa9c 1-6
+web/server/src/lib/models.ts
+  s_cfcc974dec3dcd::t_be963571e0edf8 1-147
+web/server/src/lib/names.ts
+  s_cfcc974dec3dcd::t_40b3213ce63b33 1-100
+web/server/src/lib/schema.ts
+  s_cfcc974dec3dcd::t_606aa14b7a603d 1-17
+web/server/src/modules/companies/routes.ts
+  s_cfcc974dec3dcd::t_3acad6c7139347 1-51
+web/server/src/modules/companies/service.ts
+  s_cfcc974dec3dcd::t_318923ecee1617 1-155
+web/server/src/modules/documents/routes.ts
+  s_cfcc974dec3dcd::t_41ada809cd25e4 1-46
+web/server/src/modules/documents/service.ts
+  s_cfcc974dec3dcd::t_a28c5079c91b42 1-116
+web/server/src/modules/events/bus.ts
+  s_cfcc974dec3dcd::t_061706509e91aa 1-60
+web/server/src/modules/events/routes.ts
+  s_cfcc974dec3dcd::t_157b50d094a135 1-42
+web/server/src/modules/importexport/markdown.ts
+  s_cfcc974dec3dcd::t_d8d9aa3dfb1326 1-85
+web/server/src/modules/importexport/pdf.ts
+  s_cfcc974dec3dcd::t_3aa166363ab6fa 1-61
+web/server/src/modules/importexport/routes.ts
+  s_cfcc974dec3dcd::t_19cfaf01449035 1-83
+web/server/src/modules/importexport/service.ts
+  s_cfcc974dec3dcd::t_f96a9c53a83a25 1-252
+web/server/src/modules/search/routes.ts
+  s_cfcc974dec3dcd::t_da604daff527cc 1-20
+web/server/src/modules/search/service.ts
+  s_cfcc974dec3dcd::t_897d986e3b132f 1-39
+web/server/src/modules/tree/routes.ts
+  s_cfcc974dec3dcd::t_e011442cb41fa5 1-37
+web/server/src/modules/tree/service.ts
+  s_cfcc974dec3dcd::t_561d94ba34539a 1-125
+web/server/src/modules/tree/siblings.ts
+  s_cfcc974dec3dcd::t_5be842f443f5c4 1-43
+web/server/src/modules/users/routes.ts
+  s_cfcc974dec3dcd::t_fca8841e7bb5e0 1-65
+web/server/src/modules/users/service.ts
+  s_cfcc974dec3dcd::t_da289db8a84cd9 1-101
+web/server/src/modules/versions/routes.ts
+  s_cfcc974dec3dcd::t_9e91b05fc00a2d 1-54
+web/server/src/modules/versions/service.ts
+  s_cfcc974dec3dcd::t_63d74ae7892149 1-108
+web/server/src/realtime/gateway.ts
+  s_cfcc974dec3dcd::t_b0f6cc7df4127d 1-107
+web/server/src/realtime/rooms.ts
+  s_cfcc974dec3dcd::t_15d16ae8066f68 1-419
+web/server/src/seed.ts
+  s_cfcc974dec3dcd::t_6133ff87cf005f 1-237
+web/server/src/storage/mirror.ts
+  s_cfcc974dec3dcd::t_23f53425940ed7 1-223
+web/server/src/types.d.ts
+  s_cfcc974dec3dcd::t_45c189248c67d5 1-21
+web/server/test/auth.test.ts
+  s_cfcc974dec3dcd::t_f61a931e852cb2 1-208
+web/server/test/helpers.ts
+  s_cfcc974dec3dcd::t_7e437f44a324e8 1-155
+web/server/test/importexport.test.ts
+  s_cfcc974dec3dcd::t_144774305b08c3 1-220
+web/server/test/misc.test.ts
+  s_cfcc974dec3dcd::t_ab43d2d3b642d0 1-185
+web/server/test/permissions.test.ts
+  s_cfcc974dec3dcd::t_0c945096c5fc19 1-213
+web/server/test/realtime.test.ts
+  s_cfcc974dec3dcd::t_7595bbdb417beb 1-311
+web/server/test/workspace.test.ts
+  s_cfcc974dec3dcd::t_7994b3325b1954 1-336
+web/server/tsconfig.build.json
+  s_cfcc974dec3dcd::t_8fd548853148e9 1-11
+web/server/tsconfig.json
+  s_cfcc974dec3dcd::t_efb69cb169852e 1-20
+web/server/vitest.config.ts
+  s_cfcc974dec3dcd::t_0d5f7af893f809 1-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c3d9be804fa154d741cc2e455eff8b2bc6cf31b6",
+  "prompts": {},
+  "sessions": {
+    "s_cfcc974dec3dcd": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "b6993094-c8dc-4e7c-92d6-d1842c25c880",
+        "model": "unknown"
+      },
+      "human_author": "Dawood Ali <dawood.ali@example.com>"
+    }
+  }
+}
