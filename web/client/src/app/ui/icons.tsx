@@ -43,4 +43,5 @@ export const IconChevronDown = (p: IconProps) => <Svg {...p}><path d="m6 9 6 6 6
 export const IconArrowLeft = (p: IconProps) => <Svg {...p}><path d="M19 12H5M11 6l-6 6 6 6" /></Svg>;
 export const IconShield = (p: IconProps) => <Svg {...p}><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3z" /></Svg>;
 export const IconPower = (p: IconProps) => <Svg {...p}><path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0" /></Svg>;
+export const IconSparkles = (p: IconProps) => <Svg {...p}><path d="M9 4l1.8 4.7L15.5 10.5l-4.7 1.8L9 17l-1.8-4.7L2.5 10.5l4.7-1.8zM18 3l.8 2.2L21 6l-2.2.8L18 9l-.8-2.2L15 6l2.2-.8zM18 14l.8 2.2L21 17l-2.2.8L18 20l-.8-2.2L15 17l2.2-.8z" /></Svg>;
 export const IconWand = (p: IconProps) => <Svg {...p}><path d="m4 20 11-11M14 4l1 2 2 1-2 1-1 2-1-2-2-1 2-1zM19 12l.7 1.3L21 14l-1.3.7L19 16l-.7-1.3L17 14l1.3-.7z" /></Svg>;

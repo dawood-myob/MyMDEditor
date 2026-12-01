@@ -1,0 +1,230 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { AiAction, AiProviderId, AiStatus } from '../../api/types';
+import { describeChatError, isAbort } from './chatErrors';
+import { chatKey, clearChat, loadChat, loadProviderPref, saveChat, saveProviderPref, trimHistory, type ChatMessage, type MessageContext, type ProposalState } from './chatStore';
+import { streamChat, type ChatRequest } from './stream';
+
+export const MAX_INPUT_CHARS = 8000;
+const SAVE_DEBOUNCE_MS = 500;
+
+export interface SendOptions {
+  action?: AiAction;
+  /** send the live editor selection with the request (default true when there is one) */
+  useSelection?: boolean;
+}
+
+export interface EditorContext {
+  documentId: string | null;
+  /** live document text, or null when no document is open / not loaded */
+  documentText: () => string | null;
+  /** current non-empty selection, or null */
+  selection: () => { from: number; to: number; text: string } | null;
+}
+
+const newId = () => `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+
+export interface AiChat {
+  messages: ChatMessage[];
+  streaming: boolean;
+  provider: AiProviderId | null;
+  setProvider: (p: AiProviderId) => void;
+  send: (text: string, opts?: SendOptions) => void;
+  stop: () => void;
+  regenerate: () => void;
+  clear: () => void;
+  setProposal: (messageId: string, index: number, state: ProposalState | null) => void;
+  /** set when the server says the feature is not configured (the panel shows the empty state) */
+  notConfigured: boolean;
+}
+
+/**
+ * Conversation state for one (user, document): persistence, provider choice, and the streaming request lifecycle.
+ * Nothing here touches the editor; edit proposals are applied by the panel after an explicit click.
+ */
+export function useAiChat(userId: string, ctx: EditorContext, status: AiStatus | null, onNotConfigured?: () => void): AiChat {
+  const key = chatKey(userId, ctx.documentId);
+  const [store, setStore] = useState(() => ({ key, messages: loadChat(key) }));
+  const [streaming, setStreaming] = useState(false);
+  const [notConfigured, setNotConfigured] = useState(false);
+  const [pref, setPref] = useState<string | null>(() => loadProviderPref(userId));
+  const abortRef = useRef<AbortController | null>(null);
+  const ctxRef = useRef(ctx);
+  ctxRef.current = ctx;
+  const messagesRef = useRef<ChatMessage[]>(store.messages);
+
+  // switching document (or user) swaps the conversation; derived state, so no flash of the old chat
+  if (store.key !== key) {
+    setStore({ key, messages: loadChat(key) });
+  }
+
+  const messages = store.key === key ? store.messages : [];
+  messagesRef.current = messages;
+
+  useEffect(() => {
+    if (store.key !== key) return;
+    const t = window.setTimeout(() => saveChat(store.key, store.messages), SAVE_DEBOUNCE_MS);
+    return () => window.clearTimeout(t);
+  }, [store]);
+
+  // flush on leave so a quick reload never loses the last answer
+  const latest = useRef(store);
+  latest.current = store;
+  useEffect(() => {
+    const flush = () => saveChat(latest.current.key, latest.current.messages);
+    window.addEventListener('pagehide', flush);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      flush();
+    };
+  }, []);
+
+  // a running answer belongs to one conversation
+  useEffect(
+    () => () => {
+      abortRef.current?.abort();
+    },
+    [key],
+  );
+
+  const update = useCallback(
+    (fn: (list: ChatMessage[]) => ChatMessage[]) => {
+      setStore((s) => (s.key === key ? { key, messages: fn(s.messages) } : s));
+    },
+    [key],
+  );
+
+  const providers = status?.providers ?? [];
+  const provider = useMemo<AiProviderId | null>(() => {
+    if (pref && providers.some((p) => p.provider === pref)) return pref as AiProviderId;
+    if (status?.defaultProvider && providers.some((p) => p.provider === status.defaultProvider)) return status.defaultProvider;
+    return providers[0]?.provider ?? null;
+  }, [pref, providers, status?.defaultProvider]);
+
+  const setProvider = useCallback(
+    (p: AiProviderId) => {
+      setPref(p);
+      saveProviderPref(userId, p);
+    },
+    [userId],
+  );
+
+  const run = useCallback(
+    (base: ChatMessage[], userMsg: ChatMessage, opts: SendOptions) => {
+      const c = ctxRef.current;
+      const selection = opts.useSelection === false ? null : c.selection();
+      const documentText = c.documentText();
+      const context: MessageContext = { documentId: c.documentId, selection };
+      const user: ChatMessage = { ...userMsg, context };
+      // the answer keeps the context it was written for: proposals are diffed and applied against it
+      const assistant: ChatMessage = { id: newId(), role: 'assistant', content: '', createdAt: Date.now(), context };
+      const history = trimHistory([...base, user]);
+
+      const req: ChatRequest = { messages: history };
+      if (provider) req.provider = provider;
+      if (c.documentId) req.documentId = c.documentId;
+      if (documentText !== null) req.documentContent = documentText;
+      if (selection) req.selection = selection.text;
+      if (opts.action) req.action = opts.action;
+
+      abortRef.current?.abort();
+      const ctrl = new AbortController();
+      abortRef.current = ctrl;
+      setNotConfigured(false);
+      setStreaming(true);
+      update(() => [...base, user, assistant]);
+
+      let pending = '';
+      let timer: number | null = null;
+      const flush = () => {
+        timer = null;
+        if (!pending) return;
+        const chunk = pending;
+        pending = '';
+        update((list) => list.map((m) => (m.id === assistant.id ? { ...m, content: m.content + chunk } : m)));
+      };
+
+      const finish = (patch: Partial<ChatMessage>) => {
+        if (timer !== null) window.clearTimeout(timer);
+        flush();
+        update((list) => list.map((m) => (m.id === assistant.id ? { ...m, ...patch } : m)));
+        if (abortRef.current === ctrl) {
+          abortRef.current = null;
+          setStreaming(false);
+        }
+      };
+
+      void streamChat(req, ctrl.signal, {
+        onMeta: (meta) => update((list) => list.map((m) => (m.id === assistant.id ? { ...m, provider: meta.provider, model: meta.model } : m))),
+        onDelta: (text) => {
+          pending += text;
+          if (timer === null) timer = window.setTimeout(flush, 40);
+        },
+      })
+        .then(() => finish({}))
+        .catch((err: unknown) => {
+          if (isAbort(err)) {
+            finish({});
+            // stopped before any text arrived: nothing worth keeping
+            update((list) => list.filter((m) => m.id !== assistant.id || m.content !== '' || m.error));
+            return;
+          }
+
+          const info = describeChatError(err);
+          if (info.notConfigured) {
+            setNotConfigured(true);
+            onNotConfigured?.();
+          }
+
+          finish({ error: { code: info.code, message: info.message } });
+        });
+    },
+    [provider, update, onNotConfigured],
+  );
+
+  const send = useCallback(
+    (text: string, opts: SendOptions = {}) => {
+      const content = text.trim();
+      if (!content || abortRef.current) return;
+      run(messagesRef.current, { id: newId(), role: 'user', content: content.slice(0, MAX_INPUT_CHARS), createdAt: Date.now(), action: opts.action }, opts);
+    },
+    [run],
+  );
+
+  const stop = useCallback(() => abortRef.current?.abort(), []);
+
+  const regenerate = useCallback(() => {
+    if (abortRef.current) return;
+    const list = messagesRef.current;
+    let i = list.length - 1;
+    while (i >= 0 && list[i].role !== 'user') i--;
+    if (i < 0) return;
+    const last = list[i];
+    run(list.slice(0, i), { ...last, id: newId(), createdAt: Date.now() }, { action: last.action });
+  }, [run]);
+
+  const clear = useCallback(() => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setStreaming(false);
+    setNotConfigured(false);
+    clearChat(key);
+    update(() => []);
+  }, [key, update]);
+
+  const setProposal = useCallback(
+    (messageId: string, index: number, state: ProposalState | null) => {
+      update((list) =>
+        list.map((m) => {
+          if (m.id !== messageId) return m;
+          const proposals = { ...(m.proposals ?? {}) };
+          if (state) proposals[String(index)] = state;
+          else delete proposals[String(index)];
+          return { ...m, proposals };
+        }),
+      );
+    },
+    [update],
+  );
+
+  return { messages, streaming, provider, setProvider, send, stop, regenerate, clear, setProposal, notConfigured };
+}

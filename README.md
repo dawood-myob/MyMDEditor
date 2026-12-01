@@ -25,6 +25,19 @@ A lightweight Windows Forms desktop application for writing and previewing Markd
 - **File management**: Open, Save, and Save As for `.md` files, with unsaved-changes prompting on close.
 - **Modern dark theme**: VS Code-inspired color palette across the menu, toolbar, and editor pane.
 
+## MDHub - the web edition
+
+The [`web/`](web/README.md) folder contains **MDHub**, the web evolution of this editor, deployable with Docker:
+
+- Multi-company workspaces with users and roles (Company Admin, Editor, Viewer)
+- Folders and Markdown documents stored on the server, with search, history and versions
+- Real-time collaborative editing (Yjs) with presence and live cursors
+- Import / export (MD, HTML, DOCX, PDF, ZIP of a folder or the whole workspace)
+- IDE-style dockable panels (Outline, Editor, Preview, History, AI)
+- **AI co-author** - company admins add an OpenAI, Claude or Microsoft Copilot (Azure OpenAI) key and test it; users chat to draft, edit and refine documents, and every AI edit is a diff that is only applied when you click Apply
+
+Quick start: `cd web`, `copy .env.example .env`, `docker compose up -d --build`, then open <http://localhost:8080>. See [`web/README.md`](web/README.md) for configuration, the AI setup, backups and maintenance.
+
 ## Screenshots
 
 *(Add screenshots of the editor + live preview here.)*

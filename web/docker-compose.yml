@@ -23,6 +23,14 @@ services:
       # Creates a demo company ("acme") with sample users and documents.
       SEED_DEMO: ${SEED_DEMO:-false}
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      # AI assistant (optional). Keys are entered by company admins in the app, not here.
+      # MDHUB_SECRET_KEY encrypts stored API keys; when empty a random key is generated in /data/.mdhub-secret.
+      MDHUB_SECRET_KEY: ${MDHUB_SECRET_KEY:-}
+      AI_RATE_LIMIT_PER_MIN: ${AI_RATE_LIMIT_PER_MIN:-}
+      AI_MAX_OUTPUT_TOKENS: ${AI_MAX_OUTPUT_TOKENS:-}
+      AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS:-}
+      # Set true only to allow a local/private LLM endpoint such as Ollama or an internal gateway.
+      AI_ALLOW_PRIVATE_ENDPOINTS: ${AI_ALLOW_PRIVATE_ENDPOINTS:-false}
     volumes:
       - mdhub-data:/data
     # Chromium (PDF export) needs more shared memory than Docker's 64 MB default.

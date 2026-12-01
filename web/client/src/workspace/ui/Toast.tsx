@@ -3,10 +3,17 @@ import { IconClose } from './icons';
 
 export type ToastKind = 'info' | 'success' | 'error';
 
-interface ToastItem { id: number; kind: ToastKind; message: string }
+export interface ToastOptions {
+  /** optional inline button, e.g. "Undo"; the toast closes after it is pressed */
+  action?: { label: string; onSelect: () => void };
+  /** lifetime in ms (defaults per kind) */
+  duration?: number;
+}
+
+interface ToastItem { id: number; kind: ToastKind; message: string; action?: ToastOptions['action'] }
 
 export interface ToastApi {
-  show: (kind: ToastKind, message: string) => void;
+  show: (kind: ToastKind, message: string, options?: ToastOptions) => void;
   info: (message: string) => void;
   success: (message: string) => void;
   error: (message: string) => void;
@@ -40,11 +47,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const show = useCallback(
-    (kind: ToastKind, message: string) => {
+    (kind: ToastKind, message: string, options?: ToastOptions) => {
       const id = nextId.current++;
       // identical messages collapse so reconnect storms do not stack toasts
-      setItems((list) => [...list.filter((t) => !(t.kind === kind && t.message === message)), { id, kind, message }].slice(-4));
-      timers.current.set(id, window.setTimeout(() => dismiss(id), LIFETIME[kind]));
+      setItems((list) => [...list.filter((t) => !(t.kind === kind && t.message === message)), { id, kind, message, action: options?.action }].slice(-4));
+      timers.current.set(id, window.setTimeout(() => dismiss(id), options?.duration ?? LIFETIME[kind]));
     },
     [dismiss],
   );
@@ -74,6 +81,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {items.map((t) => (
           <div key={t.id} className={`ws-toast ws-toast-${t.kind}`} role={t.kind === 'error' ? 'alert' : 'status'}>
             <span className="ws-toast-msg">{t.message}</span>
+            {t.action && (
+              <button
+                type="button"
+                className="btn ws-toast-action"
+                onClick={() => {
+                  t.action?.onSelect();
+                  dismiss(t.id);
+                }}
+              >
+                {t.action.label}
+              </button>
+            )}
             <button type="button" className="ws-iconbtn" aria-label="Dismiss notification" onClick={() => dismiss(t.id)}>
               <IconClose size={14} />
             </button>

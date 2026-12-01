@@ -36,6 +36,9 @@ import { companyRoutes } from './modules/companies/routes.js';
 import { userRoutes } from './modules/users/routes.js';
 import { importExportRoutes } from './modules/importexport/routes.js';
 import { eventRoutes } from './modules/events/routes.js';
+import { SecretBox } from './modules/ai/secrets.js';
+import { AiService } from './modules/ai/service.js';
+import { aiRoutes } from './modules/ai/routes.js';
 import { bootstrapSuperadmin, seedDemo } from './seed.js';
 
 export interface BuiltApp {
@@ -82,6 +85,7 @@ export async function createApp(config: Config): Promise<BuiltApp> {
   const companies = new CompanyService(ctx);
   const users = new UserService(ctx, companies);
   const importExport = new ImportExportService(ctx, tree, docs);
+  const ai = new AiService(ctx, new SecretBox(config.dataDir, config.ai.secretKey), docs);
 
   await app.register(fastifyCookie);
   await app.register(fastifyHelmet, {
@@ -166,6 +170,7 @@ export async function createApp(config: Config): Promise<BuiltApp> {
   await app.register(searchRoutes(search));
   await app.register(importExportRoutes(ctx, importExport, docs));
   await app.register(eventRoutes(ctx));
+  await app.register(aiRoutes(ctx, ai));
 
   const indexFile = path.join(config.clientDir, 'index.html');
   const hasClient = fs.existsSync(indexFile);

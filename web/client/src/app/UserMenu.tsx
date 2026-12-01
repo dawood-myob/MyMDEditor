@@ -4,7 +4,7 @@ import { useAuth } from './auth';
 import { ROLE_LABEL, ROLE_TONE } from './roles';
 import { useTheme } from './theme';
 import { Badge } from './ui/Badge';
-import { IconBuilding, IconChevronDown, IconKey, IconLogout, IconMoon, IconSun, IconUsers } from './ui/icons';
+import { IconBuilding, IconChevronDown, IconKey, IconLogout, IconMoon, IconSparkles, IconSun, IconUsers } from './ui/icons';
 import { initials } from './utils';
 
 export function UserMenu() {
@@ -141,6 +141,11 @@ export function UserMenu() {
           {user.role === 'admin' && (
             <Link role="menuitem" className="app-menuitem" to="/admin/users" onClick={() => setOpen(false)}>
               <IconUsers /> Manage users
+            </Link>
+          )}
+          {user.role === 'admin' && (
+            <Link role="menuitem" className="app-menuitem" to="/admin/ai" onClick={() => setOpen(false)}>
+              <IconSparkles /> AI settings
             </Link>
           )}
           {user.role === 'superadmin' && (

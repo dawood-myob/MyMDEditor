@@ -10,6 +10,7 @@ import NotFoundPage from './pages/NotFoundPage';
 import PlatformPage from './pages/PlatformPage';
 
 const WorkspacePage = lazy(() => import('./workspace/WorkspacePage'));
+const AdminAiPage = lazy(() => import('./pages/AdminAiPage'));
 
 export default function App() {
   const workspace = (
@@ -30,6 +31,16 @@ export default function App() {
         element={<RequireAuth roles={['superadmin']}><CompanyDetailPage /></RequireAuth>}
       />
       <Route path="/admin/users" element={<RequireAuth roles={['admin']}><AdminUsersPage /></RequireAuth>} />
+      <Route
+        path="/admin/ai"
+        element={
+          <RequireAuth roles={['admin']}>
+            <Suspense fallback={<Splash label="Loading AI settings…" />}>
+              <AdminAiPage />
+            </Suspense>
+          </RequireAuth>
+        }
+      />
       <Route path="/" element={workspace} />
       <Route path="/d/:documentId" element={workspace} />
       <Route path="/forbidden" element={<Forbidden />} />

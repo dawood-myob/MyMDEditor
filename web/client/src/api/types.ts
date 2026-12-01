@@ -53,6 +53,42 @@ export interface SearchHit { documentId: string; name: string; path: string; sni
 
 export interface TreeResponse { folders: Folder[]; documents: DocumentMeta[] }
 
+export type AiProviderId = 'openai' | 'anthropic' | 'copilot';
+
+export interface AiProviderConfig {
+  provider: AiProviderId;
+  label: string;
+  enabled: boolean;
+  hasKey: boolean;
+  keyHint: string | null;
+  model: string;
+  endpoint: string | null;
+  apiVersion: string | null;
+  updatedAt: string | null;
+  lastTest: { ok: boolean; at: string; message: string; latencyMs: number | null } | null;
+}
+
+export interface AiSettings {
+  enabled: boolean;
+  defaultProvider: AiProviderId | null;
+  guidelines: string;
+  providers: AiProviderConfig[];
+  usage: { requests30d: number; byProvider: Record<string, number> };
+}
+
+export interface AiStatus {
+  available: boolean;
+  defaultProvider: AiProviderId | null;
+  providers: { provider: AiProviderId; label: string; model: string }[];
+  canConfigure: boolean;
+}
+
+export type AiAction =
+  | 'improve' | 'fix' | 'shorten' | 'expand' | 'simplify' | 'tone-professional' | 'tone-friendly'
+  | 'summarize' | 'outline' | 'translate' | 'continue' | 'table' | 'custom';
+
+export interface AiChatMessage { role: 'user' | 'assistant'; content: string }
+
 /** Snippet match markers (private-use characters) */
 export const MATCH_START = '\uE000';
 export const MATCH_END = '\uE001';

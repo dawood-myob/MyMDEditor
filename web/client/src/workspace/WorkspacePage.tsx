@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../app/auth';
 import '../styles/workspace.css';
+import { AiStatusProvider } from './ai/AiStatusContext';
 import { WorkspaceHeader } from './header/WorkspaceHeader';
 import { DockHost } from './layout/DockHost';
 import type { DockController } from './layout/DockController';
@@ -41,17 +42,19 @@ function Shell() {
 
   return (
     <WorkspaceProvider user={user}>
-      <div className={`ws-root${focus ? ' is-focus' : ''}`} data-testid="workspace">
-        <WorkspaceHeader ctl={narrow ? null : ctl} />
-        <main className="ws-main">
-          {narrow ? <MobileLayout /> : <DockHost key={user.id} userId={user.id} focus={focus} onController={onController} />}
-          {focus && !narrow && (
-            <button type="button" className="btn ws-exit-focus" onClick={() => ctl?.exitFocus()}>
-              Exit focus mode (Esc)
-            </button>
-          )}
-        </main>
-      </div>
+      <AiStatusProvider>
+        <div className={`ws-root${focus ? ' is-focus' : ''}`} data-testid="workspace">
+          <WorkspaceHeader ctl={narrow ? null : ctl} />
+          <main className="ws-main">
+            {narrow ? <MobileLayout /> : <DockHost key={user.id} userId={user.id} focus={focus} onController={onController} />}
+            {focus && !narrow && (
+              <button type="button" className="btn ws-exit-focus" onClick={() => ctl?.exitFocus()}>
+                Exit focus mode (Esc)
+              </button>
+            )}
+          </main>
+        </div>
+      </AiStatusProvider>
     </WorkspaceProvider>
   );
 }

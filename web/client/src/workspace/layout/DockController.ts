@@ -35,7 +35,7 @@ const RAIL_PX = 38;
 const MIN_W = 100;
 const MIN_H = 80;
 const MAX_PX = Number.MAX_SAFE_INTEGER;
-const PANEL_ORDER: readonly PanelId[] = ['editor', 'preview', 'explorer', 'outline', 'history'];
+const PANEL_ORDER: readonly PanelId[] = ['editor', 'preview', 'explorer', 'outline', 'history', 'ai'];
 
 const isPanelId = (v: string): v is PanelId => (PANEL_IDS as readonly string[]).includes(v);
 const DIRECTION_TO_POSITION = { left: 'left', right: 'right', above: 'top', below: 'bottom', within: 'center' } as const;
@@ -328,6 +328,10 @@ export class DockController {
     return !!this.api.getPanel(id);
   }
 
+  isPanelActive(id: PanelId): boolean {
+    return this.api.getPanel(id)?.api.isActive ?? false;
+  }
+
   showPanel(id: PanelId): void {
     const existing = this.api.getPanel(id);
     if (existing) {
@@ -341,6 +345,14 @@ export class DockController {
     if (id === 'explorer' && present.length > 0) {
       try {
         this.api.getPanel(id)?.group.api.setSize({ width: 280 });
+      } catch {
+        /* ignore */
+      }
+    }
+
+    if (id === 'ai' && (this.api.getPanel(id)?.group.panels.length ?? 0) === 1) {
+      try {
+        this.api.getPanel(id)?.group.api.setSize({ width: 380 });
       } catch {
         /* ignore */
       }

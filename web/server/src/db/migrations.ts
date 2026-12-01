@@ -110,6 +110,49 @@ CREATE TRIGGER documents_fts_ad AFTER DELETE ON documents BEGIN
 END;
 `,
   },
+  {
+    id: 2,
+    name: 'ai_assistant',
+    sql: `
+CREATE TABLE ai_company_settings (
+  company_id TEXT PRIMARY KEY REFERENCES companies(id) ON DELETE CASCADE,
+  enabled INTEGER NOT NULL DEFAULT 1,
+  default_provider TEXT CHECK (default_provider IS NULL OR default_provider IN ('openai','anthropic','copilot')),
+  guidelines TEXT NOT NULL DEFAULT '',
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE ai_providers (
+  company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+  provider TEXT NOT NULL CHECK (provider IN ('openai','anthropic','copilot')),
+  api_key_enc TEXT,
+  key_hint TEXT,
+  model TEXT NOT NULL DEFAULT '',
+  endpoint TEXT,
+  api_version TEXT,
+  enabled INTEGER NOT NULL DEFAULT 1,
+  last_test_ok INTEGER,
+  last_test_at TEXT,
+  last_test_message TEXT,
+  last_test_ms INTEGER,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (company_id, provider)
+);
+
+CREATE TABLE ai_usage (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+  user_id TEXT,
+  provider TEXT NOT NULL,
+  model TEXT NOT NULL,
+  status TEXT NOT NULL,
+  input_chars INTEGER NOT NULL DEFAULT 0,
+  output_chars INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX ix_ai_usage_company ON ai_usage (company_id, created_at);
+`,
+  },
 ];
 
 export function migrate(db: Db): number {

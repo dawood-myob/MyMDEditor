@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTheme } from '../../app/theme';
 import { UserMenu } from '../../app/UserMenu';
+import { AiButton } from '../ai/AiButton';
 import type { DockController } from '../layout/DockController';
 import { ViewMenu } from '../layout/ViewMenu';
 import { SearchBox } from '../search/SearchBox';
@@ -60,6 +61,7 @@ export function WorkspaceHeader({ ctl }: { ctl: DockController | null }) {
       <SearchBox />
       <div className="ws-header-actions">
         <ViewMenu ctl={ctl} />
+        <AiButton ctl={ctl} />
         <ImportMenu />
         <ExportMenu />
         <button type="button" className="ws-iconbtn" aria-label="Toggle theme" title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} onClick={toggle} data-testid="theme-toggle">

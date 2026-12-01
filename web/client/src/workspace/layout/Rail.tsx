@@ -1,7 +1,7 @@
 import type { DockviewGroupPanel } from 'dockview';
 import type { ReactNode } from 'react';
 import { PANEL_TITLES, type PanelId } from '../lib/layoutState';
-import { IconEye, IconFolder, IconHistory, IconEdit, IconList } from '../ui/icons';
+import { IconEye, IconFolder, IconHistory, IconEdit, IconList, IconSparkles } from '../ui/icons';
 import { useDockController, useDockSnapshot } from './DockContext';
 
 export const PANEL_ICONS: Record<PanelId, ReactNode> = {
@@ -10,6 +10,7 @@ export const PANEL_ICONS: Record<PanelId, ReactNode> = {
   editor: <IconEdit size={16} />,
   preview: <IconEye size={16} />,
   history: <IconHistory size={16} />,
+  ai: <IconSparkles size={16} />,
 };
 
 /** Slim rail shown in place of a side group that was minimised: icon + rotated title, click to restore. */

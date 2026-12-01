@@ -2,6 +2,7 @@ import type { DockviewGroupPanel } from 'dockview';
 import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { createPortal } from 'react-dom';
 import EditorPanel from '../editor/EditorPanel';
+import LazyAiPanel from '../ai/LazyAiPanel';
 import ExplorerPanel from '../explorer/ExplorerPanel';
 import HistoryPanel from '../history/HistoryPanel';
 import { PANEL_TITLES, type PanelId } from '../lib/layoutState';
@@ -19,6 +20,7 @@ export const PANEL_COMPONENTS: Record<PanelId, ComponentType> = {
   editor: EditorPanel,
   preview: PreviewPanel,
   history: HistoryPanel,
+  ai: LazyAiPanel,
 };
 
 interface Mounted<T> { key: string; el: HTMLElement; value: T }

@@ -123,6 +123,78 @@ export function diffStats(lines: readonly DiffLine[]): DiffStats {
   return stats;
 }
 
+/** A changed region: tokens a[aFrom, aTo) were replaced by b[bFrom, bTo). */
+export interface TokenHunk { aFrom: number; aTo: number; bFrom: number; bTo: number }
+
+/**
+ * Generic LCS diff of two token arrays returning the changed regions only. Common prefix/suffix are trimmed first;
+ * when the remaining problem is too large for the DP table the middle is reported as a single hunk.
+ */
+export function diffTokens(a: readonly string[], b: readonly string[]): TokenHunk[] {
+  let start = 0;
+  while (start < a.length && start < b.length && a[start] === b[start]) {
+    start++;
+  }
+
+  let endA = a.length;
+  let endB = b.length;
+  while (endA > start && endB > start && a[endA - 1] === b[endB - 1]) {
+    endA--;
+    endB--;
+  }
+
+  const n = endA - start;
+  const m = endB - start;
+  if (n === 0 && m === 0) {
+    return [];
+  }
+
+  if (n === 0 || m === 0 || (n + 1) * (m + 1) > MAX_CELLS) {
+    return [{ aFrom: start, aTo: endA, bFrom: start, bTo: endB }];
+  }
+
+  const width = m + 1;
+  const table = new Uint32Array((n + 1) * width);
+  for (let i = n - 1; i >= 0; i--) {
+    for (let j = m - 1; j >= 0; j--) {
+      table[i * width + j] =
+        a[start + i] === b[start + j]
+          ? table[(i + 1) * width + j + 1] + 1
+          : Math.max(table[(i + 1) * width + j], table[i * width + j + 1]);
+    }
+  }
+
+  const hunks: TokenHunk[] = [];
+  let open: TokenHunk | null = null;
+  const touch = (ai: number, bj: number, da: number, db: number) => {
+    if (!open) {
+      open = { aFrom: ai, aTo: ai, bFrom: bj, bTo: bj };
+      hunks.push(open);
+    }
+
+    open.aTo += da;
+    open.bTo += db;
+  };
+
+  let i = 0;
+  let j = 0;
+  while (i < n || j < m) {
+    if (i < n && j < m && a[start + i] === b[start + j]) {
+      open = null;
+      i++;
+      j++;
+    } else if (j >= m || (i < n && table[(i + 1) * width + j] >= table[i * width + j + 1])) {
+      touch(start + i, start + j, 1, 0);
+      i++;
+    } else {
+      touch(start + i, start + j, 0, 1);
+      j++;
+    }
+  }
+
+  return hunks;
+}
+
 export type DiffRow = DiffLine | { kind: 'gap'; hidden: number };
 
 /** Collapses long runs of unchanged lines, keeping `context` lines around each change. */
@@ -157,3 +229,4 @@ export function collapseUnchanged(lines: readonly DiffLine[], context = 3): Diff
 
   return rows;
 }
+

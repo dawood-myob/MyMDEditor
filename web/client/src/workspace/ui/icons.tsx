@@ -75,4 +75,9 @@ export const IconCloudOff = make(<path d="M3 3l18 18M9 5.5A6 6 0 0 1 17.7 9.5 4.
 export const IconSave = make(<><path d="M5 4h11l3 3v13H5z" /><path d="M8 4v5h7V4M8 20v-6h8v6" /></>);
 export const IconPlus = make(<path d="M12 5v14M5 12h14" />);
 export const IconKeyboard = make(<><rect x="2" y="6" width="20" height="12" rx="2" /><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10" /></>);
+export const IconSparkles = make(<path d="M9 4l1.8 4.7L15.5 10.5l-4.7 1.8L9 17l-1.8-4.7L2.5 10.5l4.7-1.8zM18 3l.8 2.2L21 6l-2.2.8L18 9l-.8-2.2L15 6l2.2-.8zM18 14l.8 2.2L21 17l-2.2.8L18 20l-.8-2.2L15 17l2.2-.8z" />);
+export const IconSend = make(<path d="M21 3 10 14M21 3l-7 18-4-7-7-4z" />);
+export const IconStop = make(<rect x="6" y="6" width="12" height="12" rx="2" />);
+export const IconCopy = make(<><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h8" /></>);
+export const IconAlert = make(<path d="M12 3 2 20h20L12 3zM12 10v4M12 17.5v.01" />);
 export const IconPalette = make(<path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2s0-2 1.5-2h2a3 3 0 0 0 3-3A9 9 0 0 0 12 3zM7.5 11h.01M10 7.5h.01M14.5 7.5h.01" />);

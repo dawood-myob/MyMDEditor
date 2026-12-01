@@ -84,7 +84,13 @@ export default function EditorPanel() {
     const { ytext, awareness, undoManager } = session;
     let countsTimer: number | undefined;
     let lastLine = -1;
-
+    let lastSel = '0:0';
+    const publishSelection = (from: number, to: number) => {
+      const key = `${from}:${to}`;
+      if (key === lastSel) return;
+      lastSel = key;
+      bus.emit('selection', { from, to });
+    };
     const updateCounts = (text: string) => setCounts({ words: countWords(text), chars: text.length });
 
     const view = new EditorView({
@@ -116,6 +122,7 @@ export default function EditorPanel() {
               const line = u.state.doc.lineAt(head);
               const sel = u.state.selection.main;
               setPos({ line: line.number, col: head - line.from + 1, selected: Math.abs(sel.to - sel.from) });
+              publishSelection(sel.from, sel.to);
               if (line.number - 1 !== lastLine) {
                 lastLine = line.number - 1;
                 bus.emit('cursor', lastLine);
@@ -143,6 +150,10 @@ export default function EditorPanel() {
     const head = view.state.selection.main.head;
     lastLine = view.state.doc.lineAt(head).number - 1;
     bus.emit('cursor', lastLine);
+
+    bus.editor = { view, undo: () => undoManager.undo(), undoDepth: () => undoManager.undoStack.length, undoManager };
+    const initial = view.state.selection.main;
+    publishSelection(initial.from, initial.to);
 
     const syncUndo = () => setUndo({ canUndo: undoManager.undoStack.length > 0, canRedo: undoManager.redoStack.length > 0 });
     syncUndo();
@@ -197,6 +208,8 @@ export default function EditorPanel() {
       undoManager.off('stack-cleared', syncUndo);
       view.scrollDOM.removeEventListener('scroll', onScroll);
       awareness.setLocalStateField('editing', false);
+      if (bus.editor?.view === view) bus.editor = null;
+      publishSelection(0, 0);
       view.destroy();
       if (viewRef.current === view) viewRef.current = null;
     };

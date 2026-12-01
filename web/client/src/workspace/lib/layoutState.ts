@@ -1,4 +1,4 @@
-export const PANEL_IDS = ['explorer', 'outline', 'editor', 'preview', 'history'] as const;
+export const PANEL_IDS = ['explorer', 'outline', 'editor', 'preview', 'history', 'ai'] as const;
 export type PanelId = (typeof PANEL_IDS)[number];
 
 export const PANEL_TITLES: Record<PanelId, string> = {
@@ -7,6 +7,7 @@ export const PANEL_TITLES: Record<PanelId, string> = {
   editor: 'Editor',
   preview: 'Preview',
   history: 'History',
+  ai: 'AI Assistant',
 };
 
 export type PresetId = 'default' | 'write' | 'review' | 'side' | 'focus';
@@ -189,6 +190,11 @@ export function defaultPlacement(panel: PanelId, visible: readonly PanelId[]): P
       if (has('explorer')) return rel('explorer', 'within');
       if (has('editor')) return rel('editor', 'left');
       return rel(anyOther, 'left');
+    case 'ai':
+      // hidden by default; when shown it joins the preview group (tab) or opens a column right of the editor
+      if (has('preview')) return rel('preview', 'within');
+      if (has('editor')) return rel('editor', 'right');
+      return rel(anyOther, 'right');
   }
 }
 

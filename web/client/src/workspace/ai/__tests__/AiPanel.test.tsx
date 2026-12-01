@@ -1,0 +1,239 @@
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AiStatus } from '../../../api/types';
+import { makeUser } from '../../../app/test-utils';
+import { WorkspaceBus } from '../../state/bus';
+import { DialogProvider } from '../../ui/Dialogs';
+import { ToastProvider } from '../../ui/Toast';
+import AiPanel from '../AiPanel';
+
+const h = vi.hoisted(() => ({ ws: null as unknown, status: null as unknown }));
+
+vi.mock('../../state/WorkspaceContext', () => ({ useWorkspace: () => h.ws }));
+vi.mock('../AiStatusContext', () => ({
+  useAiStatus: () => ({ status: h.status, loading: false, refresh: async () => {} }),
+}));
+
+const readyStatus = (over: Partial<AiStatus> = {}): AiStatus => ({
+  available: true,
+  defaultProvider: 'openai',
+  providers: [{ provider: 'openai', label: 'OpenAI', model: 'gpt-4.1' }],
+  canConfigure: false,
+  ...over,
+});
+
+function setup(role: 'admin' | 'editor' | 'viewer', status: AiStatus) {
+  const user = makeUser(role);
+  h.ws = {
+    user,
+    canEdit: role !== 'viewer',
+    documentId: null,
+    bus: new WorkspaceBus(),
+    collab: { session: null, synced: false, everSynced: false },
+  };
+  h.status = status;
+  return render(
+    <MemoryRouter>
+      <ToastProvider>
+        <DialogProvider>
+          <AiPanel />
+        </DialogProvider>
+      </ToastProvider>
+    </MemoryRouter>,
+  );
+}
+
+interface Controlled {
+  push: (s: string) => void;
+  end: () => void;
+  signal: () => AbortSignal | undefined;
+  body: () => Record<string, unknown>;
+}
+
+/** fetch mock whose SSE body is driven by the test; aborting rejects the read like a real fetch. */
+function controlledStream(): Controlled {
+  const enc = new TextEncoder();
+  let ctrl!: ReadableStreamDefaultController<Uint8Array>;
+  let signal: AbortSignal | undefined;
+  let body: Record<string, unknown> = {};
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (_url: string, init: RequestInit) => {
+      signal = init.signal as AbortSignal;
+      body = JSON.parse(String(init.body));
+      const stream = new ReadableStream<Uint8Array>({
+        start(c) {
+          ctrl = c;
+          signal?.addEventListener('abort', () => c.error(Object.assign(new Error('aborted'), { name: 'AbortError' })));
+        },
+      });
+      return new Response(stream, { status: 200, headers: { 'content-type': 'text/event-stream' } });
+    }),
+  );
+  return {
+    push: (s) => ctrl.enqueue(enc.encode(s)),
+    end: () => ctrl.close(),
+    signal: () => signal,
+    body: () => body,
+  };
+}
+
+const sse = (event: string, data: unknown) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+
+async function ask(text: string) {
+  const box = screen.getByLabelText('Message to the AI Assistant');
+  fireEvent.change(box, { target: { value: text } });
+  fireEvent.keyDown(box, { key: 'Enter' });
+}
+
+beforeEach(() => localStorage.clear());
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe('AiPanel', () => {
+  it('shows a setup link to admins when AI is not available', () => {
+    setup('admin', readyStatus({ available: false, providers: [], canConfigure: true }));
+    expect(screen.getByTestId('ai-unavailable')).toHaveTextContent("AI isn't set up for your company yet");
+    expect(screen.getByRole('link', { name: /Set up the AI Assistant/ })).toHaveAttribute('href', '/admin/ai');
+  });
+
+  it('asks other roles to contact their admin', () => {
+    setup('editor', readyStatus({ available: false, providers: [], canConfigure: false }));
+    expect(screen.getByTestId('ai-unavailable')).toHaveTextContent('Ask your company admin to enable it');
+    expect(screen.queryByRole('link', { name: /Set up/ })).toBeNull();
+  });
+
+  it('streams the answer into an assistant bubble and posts the expected request', async () => {
+    const s = controlledStream();
+    setup('editor', readyStatus());
+    expect(screen.getByTestId('ai-intro')).toBeInTheDocument();
+    await ask('Write a haiku');
+
+    await waitFor(() => expect(s.signal()).toBeDefined());
+    expect(screen.getByTestId('ai-msg-user')).toHaveTextContent('Write a haiku');
+    await act(async () => {
+      s.push(sse('meta', { provider: 'openai', model: 'gpt-4.1' }));
+      s.push(sse('delta', { text: 'Hello ' }));
+      s.push(sse('delta', { text: 'world' }));
+    });
+    await waitFor(() => expect(screen.getByTestId('ai-msg-assistant')).toHaveTextContent('Hello world'));
+    expect(screen.getByLabelText('Stop generating')).toBeInTheDocument();
+
+    await act(async () => {
+      s.push(sse('done', {}));
+      s.end();
+    });
+    await waitFor(() => expect(screen.getByLabelText('Send message')).toBeInTheDocument());
+    expect(s.body()).toMatchObject({ action: 'custom', provider: 'openai' });
+    expect((s.body().messages as { role: string; content: string }[]).at(-1)).toEqual({ role: 'user', content: 'Write a haiku' });
+    expect(s.body()).not.toHaveProperty('documentId');
+  });
+
+  it('Stop aborts the request and keeps the partial text', async () => {
+    const s = controlledStream();
+    setup('editor', readyStatus());
+    await ask('Long answer please');
+    await waitFor(() => expect(s.signal()).toBeDefined());
+    await act(async () => {
+      s.push(sse('delta', { text: 'Partial' }));
+    });
+    await waitFor(() => expect(screen.getByTestId('ai-msg-assistant')).toHaveTextContent('Partial'));
+
+    fireEvent.click(screen.getByLabelText('Stop generating'));
+    expect(s.signal()!.aborted).toBe(true);
+    await waitFor(() => expect(screen.getByLabelText('Send message')).toBeInTheDocument());
+    expect(screen.getByTestId('ai-msg-assistant')).toHaveTextContent('Partial');
+  });
+
+  it('Escape stops a running response', async () => {
+    const s = controlledStream();
+    setup('editor', readyStatus());
+    await ask('Hi');
+    await waitFor(() => expect(s.signal()).toBeDefined());
+    fireEvent.keyDown(screen.getByLabelText('Message to the AI Assistant'), { key: 'Escape' });
+    expect(s.signal()!.aborted).toBe(true);
+  });
+
+  const proposal = 'Here you go.\n<mdhub_edit scope="insert">\n## New section\n\nText\n</mdhub_edit>';
+
+  async function withProposal(role: 'editor' | 'viewer') {
+    const s = controlledStream();
+    setup(role, readyStatus());
+    await ask('Add a section');
+    await waitFor(() => expect(s.signal()).toBeDefined());
+    await act(async () => {
+      s.push(sse('delta', { text: proposal }));
+      s.push(sse('done', {}));
+      s.end();
+    });
+    await screen.findByTestId('ai-proposal');
+  }
+
+  it('offers Insert/Append plus Copy and Dismiss on a proposal to editors', async () => {
+    await withProposal('editor');
+    expect(screen.getByRole('button', { name: 'Insert at cursor' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Append' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(screen.queryByTestId('ai-proposal')).toBeNull();
+  });
+
+  it('hides Apply (and insert actions) for viewers but keeps Copy', async () => {
+    await withProposal('viewer');
+    expect(screen.getByText(/Read-only access/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Apply' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Insert at cursor' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Append' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument();
+  });
+
+  it('turns an ai_not_configured conflict into the empty state', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(JSON.stringify({ error: { code: 'conflict', message: 'x', details: { reason: 'ai_not_configured' } } }), {
+          status: 409,
+          headers: { 'content-type': 'application/json' },
+        }),
+      ),
+    );
+    setup('editor', readyStatus());
+    await ask('hello');
+    expect(await screen.findByTestId('ai-unavailable')).toBeInTheDocument();
+  });
+
+  it('shows a readable error row with a retry for rate limits', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(JSON.stringify({ error: { code: 'rate_limited', message: 'slow' } }), { status: 429, headers: { 'content-type': 'application/json' } }),
+      ),
+    );
+    setup('editor', readyStatus());
+    await ask('hello');
+    expect(await screen.findByText(/slow down/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument();
+  });
+
+  it('restores the saved conversation after a remount', async () => {
+    const s = controlledStream();
+    const first = setup('editor', readyStatus());
+    await ask('Remember me');
+    await waitFor(() => expect(s.signal()).toBeDefined());
+    await act(async () => {
+      s.push(sse('delta', { text: 'Sure.' }));
+      s.push(sse('done', {}));
+      s.end();
+    });
+    await waitFor(() => expect(screen.getByLabelText('Send message')).toBeInTheDocument());
+    first.unmount();
+
+    setup('editor', readyStatus());
+    expect(screen.getByTestId('ai-msg-user')).toHaveTextContent('Remember me');
+    expect(screen.getByTestId('ai-msg-assistant')).toHaveTextContent('Sure.');
+    expect(Object.keys(localStorage).some((k) => k.startsWith('mdhub.ai.chat.v1.editor-id.'))).toBe(true);
+  });
+});

@@ -1,4 +1,5 @@
 import { useAuth } from '../app/auth';
+import { AdminTabs } from '../app/AdminTabs';
 import { PageShell } from '../app/AppHeader';
 import { Forbidden } from '../app/guards';
 import { UsersManager } from './UsersManager';
@@ -11,6 +12,7 @@ export default function AdminUsersPage() {
 
   return (
     <PageShell crumbs={[{ label: user.companyName ?? 'Workspace', to: '/' }, { label: 'Users' }]}>
+      <AdminTabs />
       <div className="app-page__head">
         <div>
           <p className="app-eyebrow">{user.companyName}</p>

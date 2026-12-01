@@ -17,6 +17,7 @@ Developed by **Dawood Ali** - [www.dawoodali.co.nz](https://www.dawoodali.co.nz)
 | Versions | Automatic snapshots, manual labelled versions, line diff, restore. |
 | Real-time collaboration | Yjs CRDT over WebSockets (y-websocket protocol): no overwritten changes, live cursors, presence avatars, offline buffering. |
 | Import / export | Import `.md` files, folders, or ZIPs. Export a document as MD / HTML / DOCX / PDF, a folder or the whole workspace as ZIP (hierarchy preserved). |
+| AI assistant | Optional AI co-author panel (OpenAI, Claude, Microsoft Copilot via Azure OpenAI). Chat to draft, edit, refine and summarise; edits are proposed as diffs and only applied when you click Apply. Configured per company by admins. |
 
 ## Architecture
 
@@ -78,6 +79,51 @@ Set via `.env` / compose environment (full list with extra tunables in `docs/API
 | `MAX_UPLOAD_MB` | `50` | import size limit |
 | `ALLOWED_ORIGINS` | - | extra allowed WebSocket origins (when the Host header differs from the public URL) |
 | `CHROMIUM_PATH` | `/usr/bin/chromium` in image | PDF export |
+| `MDHUB_SECRET_KEY` | auto-generated | secret that encrypts stored AI API keys (see AI assistant) |
+| `AI_RATE_LIMIT_PER_MIN` | `20` | chat requests per user per minute |
+| `AI_MAX_OUTPUT_TOKENS` | `4096` | maximum tokens in one AI reply |
+| `AI_TIMEOUT_SECONDS` | `120` | upstream LLM timeout |
+| `AI_ALLOW_PRIVATE_ENDPOINTS` | `false` | allow `http://` and private/local LLM endpoints (Ollama, internal gateways) |
+
+## AI assistant
+
+An optional AI co-author lives next to the editor. It is off until a company admin adds a key,
+and it never changes a document by itself.
+
+**Set up (company admin):** user menu > **AI settings** (`/admin/ai`). For each provider paste the API key,
+pick the model, press **Test connection**, and save. Choose the default provider, optionally add
+*company writing guidelines* (tone, terminology, house style) that are sent with every request, and
+use the master switch to turn AI off for the whole company.
+
+| Provider | What to enter |
+|---|---|
+| OpenAI | API key + model (default `gpt-4.1-mini`). Optional endpoint for OpenAI-compatible servers. |
+| Claude (Anthropic) | API key + model (default `claude-sonnet-4-5`). |
+| Microsoft Copilot | Means **Azure OpenAI / Azure AI Foundry**: endpoint (`https://<resource>.openai.azure.com`), API key, **deployment name** (in the model field) and API version. Microsoft 365 Copilot itself has no API-key access, so it cannot be used this way. |
+
+**Use (everyone who can open documents):** open the **AI** panel (sparkle button, `Ctrl+Shift+A`).
+Pick quick actions (improve, fix grammar, shorten, expand, simplify, change tone, summarise, outline,
+translate) or just chat. The assistant sees the current document and your selection (shown as context
+chips). When it proposes new text you get a diff card; **Apply** inserts it as a single undoable change,
+after saving a *Before AI edit* version. Viewers can chat but cannot apply. Replies stream live and can
+be stopped.
+
+**Security notes**
+
+* API keys are encrypted at rest (AES-256-GCM), never returned by the API (only the last 4 characters),
+  and scrubbed from error messages.
+* Document text is sent to the provider you configured. Tell your users which provider that is.
+* LLM endpoints must be `https://` public hosts. Private/local addresses are blocked (SSRF protection,
+  including DNS-rebinding) unless `AI_ALLOW_PRIVATE_ENDPOINTS=true`, e.g. for a local Ollama.
+* Chats are rate limited per user, at most 2 streams at once, and usage counts are shown to admins.
+* Document content is treated as data, not instructions (prompt-injection hardening), and edits are
+  always user-approved.
+
+**Backups:** the encryption secret is `MDHUB_SECRET_KEY`, or the generated file `/data/.mdhub-secret` in the
+volume. `docker compose exec mdhub node dist/backup-cli.js` deliberately does *not* include it. When you
+restore on a new volume without the secret, the saved AI keys cannot be decrypted and admins must enter
+them again (documents are unaffected). To make restores seamless, set `MDHUB_SECRET_KEY` and store it in your
+password manager.
 
 ## Production deployment
 

@@ -158,3 +158,75 @@ Additional tunables (all optional): `ALLOWED_ORIGINS` (comma list of extra allow
 * The first change to a document creates an auto-version baseline of the previous content.
 * WebSocket Origin must match `Host` (or `X-Forwarded-Host` when `TRUST_PROXY=true`) or be listed in `ALLOWED_ORIGINS`; a document of another company closes with `4403`. Logout, company disable and document delete close live sockets with `4401`/`4403`/`4404`.
 * Backup: `npm run backup` (dev) or `node dist/backup-cli.js` (production) writes `backups/mdhub-<ts>.sqlite` (`VACUUM INTO`) and `companies-<ts>.zip`.
+
+## AI assistant (additive extension)
+
+Each company configures its own LLM provider keys (company admins only). Keys are encrypted at rest (AES-256-GCM) and are **never** returned by any endpoint (only `hasKey` and a short `keyHint` such as `...a1b2`). The AI features never auto-modify documents: the model only *proposes* text; the user applies it through the normal editor (so it is undoable and synced to collaborators like any other edit).
+
+Providers (`AiProviderId`): `openai` (OpenAI Chat Completions; optional `endpoint` = OpenAI-compatible base URL, default `https://api.openai.com/v1`), `anthropic` (Claude Messages API; optional `endpoint`, default `https://api.anthropic.com`), `copilot` (**Microsoft Copilot = Azure OpenAI / Microsoft Foundry**: requires `endpoint` such as `https://<resource>.openai.azure.com`, `model` = the *deployment name*, optional `apiVersion`, default `2024-10-21`). Microsoft 365 Copilot itself has no API-key access; Azure OpenAI is the Microsoft-hosted route to the same model family.
+
+```ts
+type AiProviderId = 'openai' | 'anthropic' | 'copilot';
+interface AiProviderConfig {
+  provider: AiProviderId; label: string;            // "OpenAI" | "Claude (Anthropic)" | "Microsoft Copilot (Azure OpenAI)"
+  enabled: boolean; hasKey: boolean; keyHint: string | null;
+  model: string; endpoint: string | null; apiVersion: string | null; updatedAt: string | null;
+  lastTest: { ok: boolean; at: string; message: string; latencyMs: number | null } | null;
+}
+interface AiSettings {
+  enabled: boolean;                                   // company-wide master switch (default true)
+  defaultProvider: AiProviderId | null;
+  guidelines: string;                                 // company writing guidelines (<= 4000 chars) appended to the system prompt
+  providers: AiProviderConfig[];                      // always all three, in the order above
+  usage: { requests30d: number; byProvider: Record<string, number> };
+}
+interface AiStatus {                                  // safe for every company user
+  available: boolean;                                 // enabled && at least one enabled provider with a key
+  defaultProvider: AiProviderId | null;
+  providers: { provider: AiProviderId; label: string; model: string }[];   // usable providers only
+  canConfigure: boolean;                              // role === 'admin'
+}
+```
+
+| Endpoint | Who | Body / result |
+|---|---|---|
+| `GET /api/ai/status` | any company user | `200 AiStatus` |
+| `GET /api/ai/settings` | admin | `200 AiSettings` |
+| `PUT /api/ai/settings` | admin | `{ enabled?, defaultProvider?: AiProviderId\|null, guidelines? }` -> `200 AiSettings` |
+| `PUT /api/ai/providers/:provider` | admin | `{ apiKey?: string (omit = keep the stored key; 8-500 chars), clearKey?: boolean, model?: string (<=100), endpoint?: string\|null, apiVersion?: string\|null, enabled?: boolean }` -> `200 AiProviderConfig`. The first provider configured with a key becomes `defaultProvider` automatically. |
+| `DELETE /api/ai/providers/:provider` | admin | removes key + config -> `204` |
+| `POST /api/ai/providers/:provider/test` | admin | optional body with the same fields as PUT to test **unsaved** values (an omitted `apiKey` falls back to the stored key). Sends one tiny real completion. Always `200 { ok: boolean, message: string, latencyMs: number\|null, model: string }` (provider failures are reported as `ok:false` with a friendly message such as "The provider rejected the API key", never as an HTTP error). If the tested values equal the stored config, the result is saved as `lastTest`. |
+| `POST /api/ai/chat` | any company user (`workspace.read`) | see below |
+
+Errors: `403 forbidden` for non-admins on settings endpoints; `409 conflict` (`details.reason = "ai_not_configured"`) when the chat is requested with no usable provider; `429 rate_limited` (per-user, `AI_RATE_LIMIT_PER_MIN`, default 20/min, and max 2 concurrent streams); `400 validation` for invalid endpoint (must be https and a public host, see `AI_ALLOW_PRIVATE_ENDPOINTS`).
+
+### Chat (streaming)
+
+`POST /api/ai/chat` body:
+```ts
+{ provider?: AiProviderId,                // default = company default
+  documentId?: string,                    // optional; must belong to the caller's company (404 otherwise); used for the file name/path in the prompt
+  documentContent?: string,               // the LIVE editor text (<= MAX_DOC_MB); if omitted and documentId is set the stored content is used
+  selection?: string,                     // currently selected text in the editor (<= 100k chars)
+  messages: { role: 'user'|'assistant', content: string }[],   // 1..40 items, last must be 'user', total <= 200k chars
+  action?: 'improve'|'fix'|'shorten'|'expand'|'simplify'|'tone-professional'|'tone-friendly'|'summarize'|'outline'|'translate'|'continue'|'table'|'custom' }
+```
+Responses: validation / auth / config errors are normal JSON errors (status != 200). On success the response is `200 text/event-stream` with events:
+
+* `event: meta` data `{ provider, model }`
+* `event: delta` data `{ text }` (many)
+* `event: done` data `{ usage?: { inputTokens?: number, outputTokens?: number } }`
+* `event: error` data `{ code, message }` (upstream failure after the stream started, e.g. `ai_auth`, `ai_rate_limited`, `ai_model_not_found`, `ai_upstream`, `ai_timeout`); the stream then ends.
+
+Closing the connection (client abort) cancels the upstream request.
+
+**Edit protocol (instructed to the model by the server; parsed by the client).** Free text outside the tags is a conversational explanation. When the model proposes a change it wraps the markdown text in exactly one block:
+
+```
+<mdhub_edit scope="selection">...replacement for the selected text...</mdhub_edit>
+<mdhub_edit scope="document">...the complete new document...</mdhub_edit>
+<mdhub_edit scope="insert">...new text to insert at the cursor / append...</mdhub_edit>
+```
+Content inside the tag is raw markdown (no extra code fence around it). While streaming the closing tag may not have arrived yet (the client must tolerate an unterminated block and show it as "drafting...").
+
+New env vars: `MDHUB_SECRET_KEY` (optional; any string, used to derive the key that encrypts provider API keys; if unset a random key is generated once into `DATA_DIR/.mdhub-secret` with mode 0600 - back it up together with the database or keys must be re-entered), `AI_RATE_LIMIT_PER_MIN` (20), `AI_MAX_OUTPUT_TOKENS` (4096), `AI_TIMEOUT_SECONDS` (120), `AI_ALLOW_PRIVATE_ENDPOINTS` (false: custom endpoints must be public https hosts; set true to allow http / private addresses such as a local Ollama or LM Studio).

@@ -13,6 +13,15 @@ const GROUPS: Array<{ title: string; rows: Array<[string, string]> }> = [
       ['Double-click tab', 'Maximise or restore a panel'],
       ['F6 / Shift+F6', 'Move between panel groups'],
       [`${MOD}+] / ${MOD}+[`, 'Next / previous tab in a group'],
+      [`${MOD}+Shift+A`, 'Show / hide the AI Assistant'],
+    ],
+  },
+  {
+    title: 'AI Assistant',
+    rows: [
+      ['Enter / Shift+Enter', 'Send the message / new line'],
+      ['/', 'At the start of the message: open quick actions'],
+      ['Esc', 'Stop the response while it is being written'],
     ],
   },
   {

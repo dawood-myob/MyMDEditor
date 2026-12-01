@@ -36,6 +36,13 @@ export interface Config {
   versions: { maxPerDocument: number; autoIntervalMs: number };
   persist: { debounceMs: number; maxWaitMs: number };
   wsMaxConnections: number;
+  ai: {
+    secretKey: string | null;
+    rateLimitPerMin: number;
+    maxOutputTokens: number;
+    timeoutSeconds: number;
+    allowPrivateEndpoints: boolean;
+  };
 }
 
 const serverRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -93,5 +100,12 @@ export function loadConfig(env: Env = process.env): Config {
     versions: { maxPerDocument: 200, autoIntervalMs: 10 * 60 * 1000 },
     persist: { debounceMs: num(env.PERSIST_DEBOUNCE_MS, 1500, 1), maxWaitMs: num(env.PERSIST_MAX_WAIT_MS, 10000, 1) },
     wsMaxConnections: num(env.WS_MAX_CONNECTIONS, 2000, 1),
+    ai: {
+      secretKey: env.MDHUB_SECRET_KEY || null,
+      rateLimitPerMin: num(env.AI_RATE_LIMIT_PER_MIN, 20, 1),
+      maxOutputTokens: num(env.AI_MAX_OUTPUT_TOKENS, 4096, 16),
+      timeoutSeconds: num(env.AI_TIMEOUT_SECONDS, 120, 5),
+      allowPrivateEndpoints: bool(env.AI_ALLOW_PRIVATE_ENDPOINTS, false),
+    },
   };
 }
