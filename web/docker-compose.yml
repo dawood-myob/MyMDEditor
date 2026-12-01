@@ -31,8 +31,12 @@ services:
       AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS:-}
       # Set true only to allow a local/private LLM endpoint such as Ollama or an internal gateway.
       AI_ALLOW_PRIVATE_ENDPOINTS: ${AI_ALLOW_PRIVATE_ENDPOINTS:-false}
+      # Behind a TLS-inspecting proxy (Cisco/Zscaler/...)? Put its root CA in ./certs and set
+      # EXTRA_CA_CERTS=/certs/corporate-ca.pem in .env so the AI providers can be reached.
+      NODE_EXTRA_CA_CERTS: ${EXTRA_CA_CERTS:-}
     volumes:
       - mdhub-data:/data
+      - ./certs:/certs:ro
     # Chromium (PDF export) needs more shared memory than Docker's 64 MB default.
     shm_size: "512m"
     security_opt:

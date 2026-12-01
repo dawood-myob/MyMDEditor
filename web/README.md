@@ -119,6 +119,12 @@ be stopped.
 * Document content is treated as data, not instructions (prompt-injection hardening), and edits are
   always user-approved.
 
+**Behind a TLS-inspecting proxy** (Cisco Secure Access/Umbrella, Zscaler, ...): *Test connection* fails with
+"The endpoint TLS certificate could not be verified" because the container does not trust your company's
+root CA. Export that root certificate as PEM to `web/certs/corporate-ca.pem`, set
+`EXTRA_CA_CERTS=/certs/corporate-ca.pem` in `.env`, and run `docker compose up -d`. Certificates in `certs/`
+are git-ignored, and verification stays on (the CA is added, not disabled).
+
 **Backups:** the encryption secret is `MDHUB_SECRET_KEY`, or the generated file `/data/.mdhub-secret` in the
 volume. `docker compose exec mdhub node dist/backup-cli.js` deliberately does *not* include it. When you
 restore on a new volume without the secret, the saved AI keys cannot be decrypted and admins must enter
