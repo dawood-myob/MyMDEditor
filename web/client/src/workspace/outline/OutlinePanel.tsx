@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { DockContext } from '../layout/DockContext';
 import { activeHeadingIndex, extractOutline, visibleOutline } from '../lib/outline';
 import { useDocText } from '../state/useDocText';
 import { useWorkspace } from '../state/WorkspaceContext';
@@ -6,6 +7,7 @@ import { IconChevronDown, IconChevronRight, IconCollapseAll, IconChevronsUp, Ico
 
 export default function OutlinePanel() {
   const { bus, collab, documentId } = useWorkspace();
+  const dock = useContext(DockContext);
   const text = useDocText(collab.session?.ytext ?? null, 150);
   const items = useMemo(() => extractOutline(text), [text]);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
@@ -40,6 +42,12 @@ export default function OutlinePanel() {
     });
 
   const go = (line: number) => {
+    // when the layout had to change, the editor/preview are still mounting: give them a moment to subscribe
+    if (dock?.ensureContentVisible()) {
+      window.setTimeout(() => bus.emit('reveal', { line, from: 'outline' }), 200);
+      return;
+    }
+
     bus.emit('reveal', { line, from: 'outline' });
   };
 

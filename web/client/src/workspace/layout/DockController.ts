@@ -533,6 +533,34 @@ export class DockController {
     return true;
   }
 
+  /** True when the editor or preview is really on screen: not behind another tab, a minimised rail or a maximised neighbour. */
+  private contentShowing(): boolean {
+    return (['editor', 'preview'] as const).some((id) => {
+      const panel = this.api.getPanel(id);
+      if (!panel || !panel.api.isVisible || this.isMinimized(panel.group.id)) return false;
+      return !this.api.hasMaximizedGroup() || panel.group.api.isMaximized();
+    });
+  }
+
+  /**
+   * Makes sure a jump to a heading is visible: leaves a maximised outline/explorer, restores a minimised editor and
+   * brings a background editor tab to the front. Returns true when the layout changed (panels may still be mounting).
+   */
+  ensureContentVisible(): boolean {
+    if (this.contentShowing()) return false;
+    if (this.api.hasMaximizedGroup()) this.api.exitMaximizedGroup();
+    if (this.contentShowing()) return true;
+    const target = this.api.getPanel('editor') ?? this.api.getPanel('preview');
+    if (!target) {
+      this.showPanel('editor');
+      return true;
+    }
+
+    if (this.isMinimized(target.group.id)) this.restore(target.group.id);
+    target.api.setActive();
+    return true;
+  }
+
   // ---- floating / docking ----------------------------------------------------------------------
 
   isFloating(group: DockviewGroupPanel): boolean {

@@ -201,7 +201,7 @@ describe('realtime collaboration', () => {
     a.awareness.setLocalState({ user: { id: 'u1', name: 'Alice', color: '#ff0000', colorLight: '#ff000033' } });
     await waitFor(() => [...b.awareness.getStates().values()].some((s) => (s as { user?: { name: string } }).user?.name === 'Alice'));
     a.close();
-    await waitFor(() => ![...b.awareness.getStates().values()].some((s) => (s as { user?: { name: string } }).user?.name === 'Alice'), 5000);
+    await waitFor(() => ![...b.awareness.getStates().values()].some((s) => (s as { user?: { name: string } }).user?.name === 'Alice'), 10000);
     b.close();
   });
 

@@ -143,13 +143,15 @@ namespace MyMDEditor
             _findBar.ReplaceAllRequested += (_, _) => ReplaceAll();
             _findBar.CloseRequested += (_, _) => HideFind();
 
-            _outlineTree.AfterSelect += (_, e) =>
+            // Navigation is driven by clicks and Enter, not by selection: the tree follows the caret, and selecting the
+            // current heading in code must neither jump the caret nor swallow a click on that same heading.
+            _ = new OutlineNavigator(_outlineTree, index =>
             {
-                if (e.Node?.Tag is int index && index >= 0 && index < _outline.Count)
+                if (index >= 0 && index < _outline.Count)
                 {
                     GoToLine(_outline[index].Line);
                 }
-            };
+            });
 
             _preview.HandleCreated += async (_, _) => await InitialisePreviewAsync();
 
@@ -860,10 +862,11 @@ namespace MyMDEditor
         {
             var index = new LineIndex(_editor.Text);
             var start = index.GetLineStart(line);
+            _editor.Focus();
             _editor.SelectionStart = start;
             _editor.SelectionLength = 0;
+            EditorScroll.ScrollLineToTop(_editor, start);
             _editor.ScrollToCaret();
-            _editor.Focus();
             SyncPreviewToLine(line, scroll: true, flash: true);
         }
 

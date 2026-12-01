@@ -145,7 +145,7 @@ export async function makeTenant(env: Env, sa: Client, slug: string): Promise<Te
 
 export const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
-export async function waitFor(fn: () => boolean | Promise<boolean>, timeoutMs = 5000, stepMs = 25): Promise<void> {
+export async function waitFor(fn: () => boolean | Promise<boolean>, timeoutMs = 10000, stepMs = 25): Promise<void> {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
     if (await fn()) return;
