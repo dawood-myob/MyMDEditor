@@ -98,7 +98,7 @@ use the master switch to turn AI off for the whole company.
 | Provider | What to enter |
 |---|---|
 | OpenAI | API key + model (default `gpt-4.1-mini`). Optional endpoint for OpenAI-compatible servers. |
-| Claude (Anthropic) | API key + model (default `claude-sonnet-4-5`). |
+| Claude (Anthropic) | API key + model (default `claude-sonnet-5-5`; others: `claude-opus-5-5`, `claude-haiku-5-5`). If *Test connection* says "Model or deployment not found", the model name is not available to your key, so pick another from the list. |
 | Microsoft Copilot | Means **Azure OpenAI / Azure AI Foundry**: endpoint (`https://<resource>.openai.azure.com`), API key, **deployment name** (in the model field) and API version. Microsoft 365 Copilot itself has no API-key access, so it cannot be used this way. |
 
 **Use (everyone who can open documents):** open the **AI** panel (sparkle button, `Ctrl+Shift+A`).

@@ -37,7 +37,7 @@ export const PROVIDER_META: Record<AiProviderId, ProviderMeta> = {
   anthropic: {
     mono: 'C',
     help: 'Create an API key in the Anthropic Console under API keys (console.anthropic.com).',
-    suggestions: ['claude-sonnet-4-5', 'claude-opus-4-1', 'claude-haiku-4-5'],
+    suggestions: ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5', 'claude-fable-5-2'],
     modelLabel: 'Model',
     endpointRequired: false,
     endpointPlaceholder: 'https://api.anthropic.com',

@@ -11,7 +11,7 @@ export const PROVIDER_LABELS: Record<AiProviderId, string> = {
 
 export const DEFAULT_MODELS: Record<AiProviderId, string> = {
   openai: 'gpt-4.1-mini',
-  anthropic: 'claude-sonnet-4-5',
+  anthropic: 'claude-sonnet-5-5',
   copilot: '',
 };
 
