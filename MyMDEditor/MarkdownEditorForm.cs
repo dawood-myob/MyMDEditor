@@ -1264,14 +1264,20 @@ namespace MyMDEditor
 
         private async Task RenderPreviewAsync()
         {
-            _renderCts.Cancel();
-            _renderCts = new CancellationTokenSource();
-            var token = _renderCts.Token;
             var markdown = _editor.Text;
+            CancellationToken token;
 
             try
             {
-                var result = await _renderer.RenderAsync(markdown, includeSourceMap: true, token).ConfigureAwait(true);
+                var previous = _renderCts;
+                _renderCts = new CancellationTokenSource();
+                token = _renderCts.Token;
+                previous.Cancel();
+                previous.Dispose();
+
+                // Rendering is fast; the token is not passed down so that superseded renders are simply
+                // discarded below instead of unwinding through a thrown OperationCanceledException.
+                var result = await _renderer.RenderAsync(markdown, includeSourceMap: true).ConfigureAwait(true);
                 if (token.IsCancellationRequested)
                 {
                     return;
@@ -1296,9 +1302,9 @@ namespace MyMDEditor
                     }
                 }
             }
-            catch (OperationCanceledException)
+            catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
             {
-                // Superseded by a newer render request.
+                // Superseded by a newer render request, or the form is closing.
             }
             catch (Exception ex)
             {

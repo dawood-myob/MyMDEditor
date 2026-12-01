@@ -246,3 +246,4 @@ Closing the connection (client abort) cancels the upstream request.
 Content inside the tag is raw markdown (no extra code fence around it). While streaming the closing tag may not have arrived yet (the client must tolerate an unterminated block and show it as "drafting...").
 
 New env vars: `MDHUB_SECRET_KEY` (optional; any string, used to derive the key that encrypts provider API keys; if unset a random key is generated once into `DATA_DIR/.mdhub-secret` with mode 0600 - back it up together with the database or keys must be re-entered), `AI_RATE_LIMIT_PER_MIN` (20), `AI_MAX_OUTPUT_TOKENS` (4096), `AI_TIMEOUT_SECONDS` (120), `AI_ALLOW_PRIVATE_ENDPOINTS` (false: custom endpoints must be public https hosts; set true to allow http / private addresses such as a local Ollama or LM Studio).
+ it
