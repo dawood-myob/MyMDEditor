@@ -1,17 +1,25 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { accountsApi, rememberAccounts, type LinkedAccount } from './accounts';
 import { useAuth } from './auth';
+import { describeError } from './errors';
+import { LinkedAccountsDialog } from './LinkedAccountsDialog';
 import { ROLE_LABEL, ROLE_TONE } from './roles';
 import { useTheme } from './theme';
 import { Badge } from './ui/Badge';
-import { IconBuilding, IconChevronDown, IconKey, IconLogout, IconMoon, IconSparkles, IconSun, IconUsers } from './ui/icons';
+import { IconBuilding, IconCheck, IconChevronDown, IconKey, IconLogout, IconMoon, IconSparkles, IconSun, IconUsers } from './ui/icons';
+import { useToast } from './ui/Toast';
 import { initials } from './utils';
 
 export function UserMenu() {
   const { user, logout } = useAuth();
   const { theme, toggle } = useTheme();
+  const toast = useToast();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const [accounts, setAccounts] = useState<LinkedAccount[]>([]);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [switching, setSwitching] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -48,6 +56,45 @@ export function UserMenu() {
       menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
     }
   }, [open]);
+
+  const userId = user?.id;
+  const isCompanyUser = !!user?.companyId;
+  useEffect(() => {
+    if (!userId || !isCompanyUser) {
+      setAccounts([]);
+      return;
+    }
+
+    let cancelled = false;
+    accountsApi
+      .list()
+      .then((list) => {
+        if (!cancelled) {
+          setAccounts(list);
+          rememberAccounts(list);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, isCompanyUser]);
+
+  const switchTo = async (account: LinkedAccount) => {
+    if (switching || account.current) {
+      return;
+    }
+
+    setSwitching(true);
+    try {
+      await accountsApi.switchTo(account.userId);
+      // A full reload drops every open document, socket and cache that belongs to the previous company
+      window.location.assign('/');
+    } catch (e) {
+      setSwitching(false);
+      toast.show({ kind: 'error', message: describeError(e, 'Could not switch company.') });
+    }
+  };
 
   if (!user) {
     return null;
@@ -125,6 +172,45 @@ export function UserMenu() {
             </div>
             <Badge tone={ROLE_TONE[user.role]}>{ROLE_LABEL[user.role]}</Badge>
           </div>
+          {accounts.length > 1 && (
+            <>
+              <div className="app-usermenu__sep" role="separator" />
+              <div className="app-usermenu__label" role="presentation">
+                Switch company
+              </div>
+              {accounts.map((a) => (
+                <button
+                  key={a.userId}
+                  type="button"
+                  role="menuitem"
+                  className="app-menuitem app-menuitem--account"
+                  aria-current={a.current ? 'true' : undefined}
+                  disabled={switching || (!a.current && !a.available)}
+                  onClick={() => (a.current ? close(true) : void switchTo(a))}
+                >
+                  <IconBuilding />
+                  <span className="app-menuitem__text">
+                    <span>{a.companyName}</span>
+                    <span className="muted">{ROLE_LABEL[a.role]}</span>
+                  </span>
+                  {a.current && <IconCheck />}
+                </button>
+              ))}
+            </>
+          )}
+          {isCompanyUser && (
+            <button
+              type="button"
+              role="menuitem"
+              className="app-menuitem"
+              onClick={() => {
+                setOpen(false);
+                setLinkOpen(true);
+              }}
+            >
+              <IconUsers /> {accounts.length > 1 ? 'Manage linked companies' : 'Link another company'}
+            </button>
+          )}
           <div className="app-usermenu__sep" role="separator" />
           <button
             type="button"
@@ -171,6 +257,10 @@ export function UserMenu() {
             <IconLogout /> Sign out
           </button>
         </div>
+      )}
+
+      {isCompanyUser && (
+        <LinkedAccountsDialog open={linkOpen} accounts={accounts} onClose={() => setLinkOpen(false)} onChange={setAccounts} onSwitch={(a) => void switchTo(a)} />
       )}
     </div>
   );

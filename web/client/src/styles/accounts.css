@@ -1,0 +1,24 @@
+/* Company switcher, linked companies dialog and login company dropdown */
+.app-usermenu__label { padding: 4px 8px 2px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.app-menuitem--account { align-items: center; }
+.app-menuitem--account:disabled { opacity: 0.55; cursor: not-allowed; }
+.app-menuitem__text { display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 1.25; }
+.app-menuitem__text > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-menuitem__text .muted { font-size: 12px; }
+.app-menuitem--account[aria-current='true'] svg:last-child { color: var(--accent, currentColor); }
+
+.app-linked-list { list-style: none; margin: 0 0 16px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.app-linked-item { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); }
+.app-linked-item__icon { color: var(--muted); display: inline-flex; }
+.app-linked-item__text { display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 1.3; }
+.app-linked-item__text strong, .app-linked-item__text .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-linked-item__text .muted { font-size: 12px; }
+.app-linked-item__actions { display: inline-flex; gap: 4px; }
+.app-linked-item .btn { height: 28px; padding: 0 10px; font-size: 13px; }
+
+.app-linked-form { border-top: 1px solid var(--border); padding-top: 14px; }
+.app-linked-form__title { margin: 0 0 4px; font-size: 14px; }
+.app-linked-form__actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+
+.app-linkbtn { border: 0; background: transparent; padding: 0; color: var(--accent, #2f66d9); font: inherit; cursor: pointer; text-decoration: underline; }
+select.input { appearance: auto; }

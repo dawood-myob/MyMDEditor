@@ -79,7 +79,7 @@ export default function CompanyDetailPage() {
               {company.disabled && <p className="muted">Users of a disabled company cannot sign in until it is enabled again.</p>}
             </div>
           </div>
-          <UsersManager companyId={company.id} canManage currentUserId={user?.id} />
+          <UsersManager companyId={company.id} canManage canLink currentUserId={user?.id} />
         </>
       )}
     </PageShell>

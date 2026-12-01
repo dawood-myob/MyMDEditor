@@ -3,11 +3,12 @@ import type { User } from '../api/types';
 import { usersApi, type ManagedRole } from '../app/endpoints';
 import { describeError, describeUserError } from '../app/errors';
 import { PasswordField } from '../app/PasswordField';
+import { PlatformLinkDialog } from '../app/PlatformLinkDialog';
 import { ROLE_DESCRIPTION, ROLE_LABEL, ROLE_TONE } from '../app/roles';
 import { Badge } from '../app/ui/Badge';
 import { ConfirmDialog } from '../app/ui/ConfirmDialog';
 import { EmptyState } from '../app/ui/EmptyState';
-import { IconAlert, IconKey, IconPlus, IconRefresh, IconSearch, IconTrash, IconUsers, IconPower } from '../app/ui/icons';
+import { IconAlert, IconBuilding, IconKey, IconPlus, IconRefresh, IconSearch, IconTrash, IconUsers, IconPower } from '../app/ui/icons';
 import { Modal } from '../app/ui/Modal';
 import { SkeletonRows } from '../app/ui/Skeleton';
 import { Spinner } from '../app/ui/Spinner';
@@ -21,12 +22,15 @@ export interface UsersManagerProps {
   companyId: string;
   canManage: boolean;
   currentUserId: string | null | undefined;
+  /** Platform administrators can link a user to the same person's accounts in other companies. */
+  canLink?: boolean;
   /** Reports the user list size so the host page can show counts. */
   onCountChange?: (count: number) => void;
 }
 
-export function UsersManager({ companyId, canManage, currentUserId, onCountChange }: UsersManagerProps) {
+export function UsersManager({ companyId, canManage, currentUserId, canLink, onCountChange }: UsersManagerProps) {
   const toast = useToast();
+  const [linking, setLinking] = useState<User | null>(null);
   const [users, setUsers] = useState<User[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [filter, setFilter] = useState('');
@@ -214,6 +218,11 @@ export function UsersManager({ companyId, canManage, currentUserId, onCountChang
                         <button className="btn" onClick={() => setResetting(u)}>
                           <IconKey size={14} /> Reset password<span className="sr-only"> for {name}</span>
                         </button>
+                        {canLink && (
+                          <button className="btn" onClick={() => setLinking(u)}>
+                            <IconBuilding size={14} /> Linked companies<span className="sr-only"> for {name}</span>
+                          </button>
+                        )}
                         <button
                           className="btn btn-danger"
                           disabled={isSelf}
@@ -242,6 +251,8 @@ export function UsersManager({ companyId, canManage, currentUserId, onCountChang
           setAdding(false);
         }}
       />
+
+      {canLink && <PlatformLinkDialog user={linking} onClose={() => setLinking(null)} />}
 
       <ResetPasswordDialog
         user={resetting}

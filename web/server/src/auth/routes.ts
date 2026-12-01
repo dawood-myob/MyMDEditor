@@ -5,7 +5,8 @@ import { errors } from '../lib/errors.js';
 import { parse } from '../lib/schema.js';
 import { validatePassword } from '../lib/names.js';
 import { USER_SELECT, toUser, type UserRow } from '../lib/models.js';
-import { hashPassword, verifyDummy, verifyPassword } from './password.js';
+import { hashPassword, verifyPassword } from './password.js';
+import { authenticate } from './credentials.js';
 import { clearSessionCookie, requireAuth, setSessionCookie } from './guard.js';
 
 const loginSchema = z.object({
@@ -25,47 +26,8 @@ export function authRoutes(ctx: AppContext) {
 
     app.post('/api/auth/login', async (req, reply) => {
       const body = parse(loginSchema, req.body);
-      const ip = req.ip;
-      const company = (body.company ?? '').trim().toLowerCase();
-      const usernameKey = body.username.normalize('NFC').toLowerCase();
-
-      const retry = throttle.hitIp(ip);
-      if (retry) throw errors.rateLimited(retry);
-      const locked = throttle.lockedSeconds(ip, company, usernameKey);
-      if (locked) throw errors.accountLocked(locked);
-
-      let row: UserRow | undefined;
-      if (company) {
-        row = db.get<UserRow>(`${USER_SELECT} WHERE c.slug = ? AND u.username_key = ?`, company, usernameKey);
-      } else {
-        row = db.get<UserRow>(`${USER_SELECT} WHERE u.company_id IS NULL AND u.username_key = ?`, usernameKey);
-      }
-      if (!row) {
-        await verifyDummy(body.password, config.scryptN);
-        throttle.fail(ip, company, usernameKey);
-        throw errors.invalidCredentials();
-      }
-      if (row.locked_until && Date.parse(row.locked_until) > Date.now()) {
-        throw errors.accountLocked(Math.ceil((Date.parse(row.locked_until) - Date.now()) / 1000));
-      }
-      const ok = await verifyPassword(body.password, row.password_hash);
-      if (!ok) {
-        throttle.fail(ip, company, usernameKey);
-        const fails = row.failed_logins + 1;
-        if (fails >= config.lockoutMaxFailures) {
-          db.run('UPDATE users SET failed_logins = 0, locked_until = ? WHERE id = ?', new Date(Date.now() + config.lockoutMinutes * 60_000).toISOString(), row.id);
-        } else {
-          db.run('UPDATE users SET failed_logins = ? WHERE id = ?', fails, row.id);
-        }
-        throw errors.invalidCredentials();
-      }
-      if (row.disabled || row.company_disabled) {
-        throttle.fail(ip, company, usernameKey);
-        throw errors.invalidCredentials();
-      }
-      throttle.success(ip, company, usernameKey);
-      db.run('UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = ?', row.id);
-      const token = sessions.create(row.id, ip, req.headers['user-agent']);
+      const row = await authenticate(ctx, req.ip, body.company, body.username, body.password);
+      const token = sessions.create(row.id, req.ip, req.headers['user-agent']);
       setSessionCookie(ctx, reply, token);
       return { user: toUser(row) };
     });

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { ApiError } from '../api/client';
+import { readRememberedCompanies, rememberCompanies } from '../app/accounts';
 import { useAuth } from '../app/auth';
 import { Brand } from '../app/Brand';
 import { describeError } from '../app/errors';
@@ -39,15 +40,25 @@ export function describeLoginError(e: unknown): string {
   return describeError(e, 'Could not sign in. Please try again.');
 }
 
+const PLATFORM = '__platform';
+const OTHER = '__other';
+
 export default function LoginPage() {
   const { login } = useAuth();
   const { theme, toggle } = useTheme();
-  const [company, setCompany] = useState(readLastCompany);
+  const [remembered] = useState(readRememberedCompanies);
+  const [company, setCompany] = useState(() => {
+    const last = readLastCompany();
+    return remembered.length === 0 || remembered.some((c) => c.slug === last) ? last : '';
+  });
+  // With remembered companies the field is a dropdown; "Another company" switches back to free text
+  const [typing, setTyping] = useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [rememberedCompany] = useState(company);
+  const showDropdown = remembered.length > 0 && !typing;
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -64,11 +75,15 @@ export default function LoginPage() {
     setError(null);
     const slug = company.trim().toLowerCase();
     try {
-      await login(slug, username.trim(), password);
+      const user = await login(slug, username.trim(), password);
       try {
         localStorage.setItem(LAST_COMPANY_KEY, slug);
       } catch {
         // storage unavailable: not remembering the company is harmless
+      }
+
+      if (user.companySlug) {
+        rememberCompanies([{ slug: user.companySlug, name: user.companyName ?? user.companySlug }]);
       }
     } catch (err) {
       setError(describeLoginError(err));
@@ -100,21 +115,56 @@ export default function LoginPage() {
         <form onSubmit={(e) => void onSubmit(e)} noValidate>
           <div className="field">
             <label htmlFor="login-company">Company</label>
-            <input
-              id="login-company"
-              className="input"
-              name="company"
-              value={company}
-              onChange={(e) => setCompany(e.target.value)}
-              autoComplete="organization"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              autoFocus={!rememberedCompany}
-              aria-describedby="login-company-hint"
-            />
+            {showDropdown ? (
+              <select
+                id="login-company"
+                className="input"
+                name="company"
+                value={company === '' ? PLATFORM : company}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  if (v === OTHER) {
+                    setTyping(true);
+                    setCompany('');
+                  } else {
+                    setCompany(v === PLATFORM ? '' : v);
+                  }
+                }}
+                aria-describedby="login-company-hint"
+              >
+                {remembered.map((c) => (
+                  <option key={c.slug} value={c.slug}>
+                    {c.name === c.slug ? c.name : `${c.name} (${c.slug})`}
+                  </option>
+                ))}
+                <option value={PLATFORM}>Platform administrator (no company)</option>
+                <option value={OTHER}>Another company…</option>
+              </select>
+            ) : (
+              <input
+                id="login-company"
+                className="input"
+                name="company"
+                value={company}
+                onChange={(e) => setCompany(e.target.value)}
+                autoComplete="organization"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                autoFocus={!rememberedCompany}
+                aria-describedby="login-company-hint"
+              />
+            )}
             <span id="login-company-hint" className="app-hint muted">
-              Leave empty if you are the platform administrator
+              {showDropdown ? 'Companies you have used on this device' : 'Leave empty if you are the platform administrator'}
+              {typing && remembered.length > 0 && (
+                <>
+                  {' · '}
+                  <button type="button" className="app-linkbtn" onClick={() => setTyping(false)}>
+                    Choose from list
+                  </button>
+                </>
+              )}
             </span>
           </div>
 

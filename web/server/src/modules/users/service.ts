@@ -5,6 +5,7 @@ import { toUser, type Role, type User, type UserRow } from '../../lib/models.js'
 import { hashPassword } from '../../auth/password.js';
 import { newId, nowIso } from '../../lib/ids.js';
 import { CompanyService, validateDisplayName } from '../companies/service.js';
+import { unlinkUser } from '../../auth/accounts.js';
 
 export class UserService {
   constructor(
@@ -78,6 +79,8 @@ export class UserService {
     db.tx(() => {
       db.run('UPDATE users SET display_name = ?, role = ?, disabled = ? WHERE id = ?', displayName, input.role ?? target.role, input.disabled === undefined ? target.disabled : input.disabled ? 1 : 0, userId);
       if (hash) db.run('UPDATE users SET password_hash = ?, must_change_password = 1, failed_logins = 0, locked_until = NULL WHERE id = ?', hash, userId);
+      // An admin reset or disable cuts the account off from any linked accounts
+      if (hash || input.disabled === true) unlinkUser(db, userId);
     });
     if (hash || input.disabled === true) {
       sessions.revokeUser(userId);
@@ -96,6 +99,9 @@ export class UserService {
       throw errors.conflict('The last active admin of a company cannot be deleted');
     }
     disconnect.user(userId);
-    db.run('DELETE FROM users WHERE id = ?', userId);
+    db.tx(() => {
+      unlinkUser(db, userId);
+      db.run('DELETE FROM users WHERE id = ?', userId);
+    });
   }
 }

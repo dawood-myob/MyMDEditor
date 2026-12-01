@@ -153,6 +153,14 @@ CREATE TABLE ai_usage (
 CREATE INDEX ix_ai_usage_company ON ai_usage (company_id, created_at);
 `,
   },
+  {
+    id: 3,
+    name: 'linked_accounts',
+    sql: `
+ALTER TABLE users ADD COLUMN link_group TEXT;
+CREATE INDEX ix_users_link_group ON users (link_group) WHERE link_group IS NOT NULL;
+`,
+  },
 ];
 
 export function migrate(db: Db): number {

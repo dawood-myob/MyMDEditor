@@ -55,10 +55,26 @@ Search snippets contain match markers: `\uE000` before a match, `\uE001` after i
 
 Login failures always return the same `401 invalid_credentials` (no user enumeration). 5 consecutive failures lock the account for 15 minutes (`423 account_locked`). Login is also IP rate-limited (429). Disabled users / disabled companies cannot log in or keep using an existing session (`401`).
 
+### Linked accounts (one person, several companies)
+
+A person has one account per company; accounts of the same person can be *linked* (column `users.link_group`, migration 3). A session is always bound to exactly one account, so tenant isolation is unchanged. Linking never shares passwords or roles.
+
+| Method & path | Body | Success |
+|---|---|---|
+| `GET /api/auth/accounts` | - | `200 { accounts: [{ userId, companyId, companySlug, companyName, username, displayName, role, current, available }] }` (just the current account when nothing is linked) |
+| `POST /api/auth/accounts/link` | `{ company, username, password }` of the **other** account | `200 { accounts }`. Needs the other account's credentials (same throttling and lockout as login, `401 invalid_credentials`). `409` for yourself, a second account in the same company, or an account that must change its password; `403` for platform admins |
+| `POST /api/auth/accounts/switch` | `{ userId }` | `200 { user }`, new session cookie, old session revoked. `404` when the target is not in your group, `409` when it is disabled or needs a new password |
+| `DELETE /api/auth/accounts/:userId` | - | `204` |
+
+An account is automatically removed from its group when a company admin resets its password, disables it, or deletes it. Platform admins can also link accounts without passwords (see below).
+
 ## Platform (superadmin only)
 
 | | |
 |---|---|
+| `GET /api/platform/accounts` | `{ users: [{ userId, companyId, companySlug, companyName, username, displayName, role, disabled, linkGroup }] }` (all company accounts, no secrets) |
+| `POST /api/platform/accounts/link` | `{ userIds: string[] (2-20) }` -> `{ ok: true }`. Links one person's accounts across companies without passwords. `409` when two of them are in the same company, `404` unknown user. |
+| `DELETE /api/platform/accounts/:userId` | `204`; removes that account from its link group |
 | `GET /api/platform/companies` | `{ companies: Company[] }` |
 | `POST /api/platform/companies` | `{ name, slug?, adminUsername, adminPassword, adminDisplayName? }` -> `201 { company }` (creates the company, its storage dir and the first admin) |
 | `PATCH /api/platform/companies/:id` | `{ name?, disabled? }` -> `{ company }` |

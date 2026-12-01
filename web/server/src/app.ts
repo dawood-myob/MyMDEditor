@@ -39,6 +39,7 @@ import { eventRoutes } from './modules/events/routes.js';
 import { SecretBox } from './modules/ai/secrets.js';
 import { AiService } from './modules/ai/service.js';
 import { aiRoutes } from './modules/ai/routes.js';
+import { accountRoutes, platformAccountRoutes } from './auth/accounts.js';
 import { bootstrapSuperadmin, seedDemo } from './seed.js';
 
 export interface BuiltApp {
@@ -171,6 +172,8 @@ export async function createApp(config: Config): Promise<BuiltApp> {
   await app.register(importExportRoutes(ctx, importExport, docs));
   await app.register(eventRoutes(ctx));
   await app.register(aiRoutes(ctx, ai));
+  await app.register(accountRoutes(ctx));
+  await app.register(platformAccountRoutes(ctx));
 
   const indexFile = path.join(config.clientDir, 'index.html');
   const hasClient = fs.existsSync(indexFile);

@@ -35,6 +35,7 @@ The [`web/`](web/README.md) folder contains **MDHub**, the web evolution of this
 - Import / export (MD, HTML, DOCX, PDF, ZIP of a folder or the whole workspace)
 - IDE-style dockable panels (Outline, Editor, Preview, History, AI)
 - **AI co-author** - company admins add an OpenAI, Claude or Microsoft Copilot (Azure OpenAI) key and test it; users chat to draft, edit and refine documents, and every AI edit is a diff that is only applied when you click Apply
+- **Multiple companies** - one person can be linked across companies (by the platform admin or with their own credentials) and switch company from the user menu without signing in again
 
 Quick start: `cd web`, `copy .env.example .env`, `docker compose up -d --build`, then open <http://localhost:8080>. See [`web/README.md`](web/README.md) for configuration, the AI setup, backups and maintenance.
 

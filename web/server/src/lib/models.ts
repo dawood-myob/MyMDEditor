@@ -79,6 +79,7 @@ export interface UserRow {
   failed_logins: number;
   locked_until: string | null;
   created_at: string;
+  link_group: string | null;
   company_name: string | null;
   company_slug: string | null;
   company_disabled: number | null;

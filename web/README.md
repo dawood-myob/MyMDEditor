@@ -125,6 +125,34 @@ restore on a new volume without the secret, the saved AI keys cannot be decrypte
 them again (documents are unaffected). To make restores seamless, set `MDHUB_SECRET_KEY` and store it in your
 password manager.
 
+## Multiple companies
+
+One person can work in several companies. Each company keeps its own account (own username, password,
+role and documents), and the accounts of the same person are **linked**, so they can switch company
+with one click and no password.
+
+**Platform administrator (easiest):** open *Admin console > company > Users* and press **Linked companies**
+on the person's row, pick their account in the other company and press **Link accounts**. Repeat for a third
+company. Nothing needs the person's password.
+
+**Self-service:** sign in to one company, open the user menu > **Link another company**, and enter the
+company, username and password of the other account. They are only linked when the credentials are correct.
+
+**Switching:** user menu > **Switch company**. The app reloads in the other company. The sign-in page lists
+the companies used on that device in a dropdown (stored in the browser as slug and name only, never
+credentials). Choose *Another company...* to type one, or *Platform administrator* for the admin console.
+
+**Security model**
+
+* Company names are never listed publicly, so tenants cannot be enumerated from the login page.
+* A session is bound to exactly one account. A switch creates a new session and revokes the old one, and
+  tenant data is still filtered by that account's company.
+* A person can have only one account per company. Platform administrators cannot be linked.
+* If a company admin resets the password of, disables, or deletes a linked account, it is unlinked
+  automatically, so a company always controls access to its own workspace.
+* The session cookie is shared by all tabs of the browser, so after a switch other open tabs act as the
+  new company on their next request.
+
 ## Production deployment
 
 * Put MDHub behind a TLS reverse proxy (Caddy, nginx, Traefik) and set `COOKIE_SECURE=true`,
