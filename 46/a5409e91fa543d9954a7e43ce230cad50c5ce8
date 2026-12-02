@@ -1,0 +1,61 @@
+README.md
+  s_770423f4cdbdc8::t_e11f1e4360df53 38
+web/README.md
+  s_770423f4cdbdc8::t_f6bceb38cf3664 128-155
+web/client/src/app/LinkedAccountsDialog.tsx
+  s_770423f4cdbdc8::t_36ca320f89dcc7 1-157
+web/client/src/app/PlatformLinkDialog.tsx
+  s_770423f4cdbdc8::t_88b683443e9279 1-171
+web/client/src/app/UserMenu.tsx
+  s_770423f4cdbdc8::t_ac092460a36219 3,5-6,10-11,17,20-22,60-98,175-213,261-264
+web/client/src/app/__tests__/LinkedCompanies.test.tsx
+  s_770423f4cdbdc8::t_0efbdaedc960a0 1-177
+web/client/src/app/accounts.ts
+  s_770423f4cdbdc8::t_3b40009e13df15 1-89
+web/client/src/main.tsx
+  s_770423f4cdbdc8::t_963ec43194af07 7
+web/client/src/pages/CompanyDetailPage.tsx
+  s_770423f4cdbdc8::t_69a73a7e4a5ad8 82
+web/client/src/pages/LoginPage.tsx
+  s_770423f4cdbdc8::t_4d3d8076cce1a9 3,43-45,49-55,61,78,84-87,118-157,159-167
+web/client/src/pages/UsersManager.tsx
+  s_770423f4cdbdc8::t_71d3f35e12a2d1 6,11,25-26,31,33,221-225,255-256
+web/client/src/pages/__tests__/PlatformLink.test.tsx
+  s_770423f4cdbdc8::t_ee5078b1549bb4 1-80
+web/client/src/styles/accounts.css
+  s_770423f4cdbdc8::t_9380f9be271cfa 1-24
+web/docs/API.md
+  s_770423f4cdbdc8::t_47bfce9c9fa21e 58-70,75-77
+web/server/src/app.ts
+  s_770423f4cdbdc8::t_ceae1682d2313e 42,175-176
+web/server/src/auth/accounts.ts
+  s_770423f4cdbdc8::t_578d89d580aba2 1-208
+web/server/src/auth/credentials.ts
+  s_770423f4cdbdc8::t_16156679fac9ac 1-48
+web/server/src/auth/routes.ts
+  s_770423f4cdbdc8::t_ab267b695be8aa 8-9,29-30
+web/server/src/db/migrations.ts
+  s_770423f4cdbdc8::t_d8d77da2d8154d 154-161
+web/server/src/lib/models.ts
+  s_770423f4cdbdc8::t_7811e7def9f58c 82
+web/server/src/modules/users/service.ts
+  s_770423f4cdbdc8::t_e6960b0acde2be 8,82-83,102-105
+web/server/test/accounts.test.ts
+  s_770423f4cdbdc8::t_7e564ebe42a915 1-194
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "46a5409e91fa543d9954a7e43ce230cad50c5ce8",
+  "prompts": {},
+  "sessions": {
+    "s_770423f4cdbdc8": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "73852988-6f19-4a2c-bde3-1b6fadde1025",
+        "model": "unknown"
+      },
+      "human_author": "Dawood Ali <dawood.ali@example.com>"
+    }
+  }
+}
