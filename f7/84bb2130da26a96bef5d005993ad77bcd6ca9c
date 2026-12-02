@@ -1,0 +1,23 @@
+MyMDEditor/MarkdownEditorForm.cs
+  s_770423f4cdbdc8::t_d92af417066fe3 1268,1272-1280,1305,1307
+web/.tmp-e2e.mjs
+  s_770423f4cdbdc8::t_601927648233bf 1-43
+web/docs/API.md
+  s_770423f4cdbdc8::t_8fb8e8730348c0 249
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f784bb2130da26a96bef5d005993ad77bcd6ca9c",
+  "prompts": {},
+  "sessions": {
+    "s_770423f4cdbdc8": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "73852988-6f19-4a2c-bde3-1b6fadde1025",
+        "model": "unknown"
+      },
+      "human_author": "Dawood Ali <dawood.ali@example.com>"
+    }
+  }
+}
