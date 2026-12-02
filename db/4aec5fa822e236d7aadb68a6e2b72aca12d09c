@@ -1,0 +1,39 @@
+MyMDEditor.Tests/OutlineNavigatorTests.cs
+  s_770423f4cdbdc8::t_261b5f4ab8c328 1-177
+MyMDEditor/MarkdownEditorForm.cs
+  s_770423f4cdbdc8::t_2c1a74def8689e 146-148,150,154,865,868
+MyMDEditor/UI/EditorScroll.cs
+  s_770423f4cdbdc8::t_585e3a53bdb28b 1-34
+MyMDEditor/UI/OutlineNavigator.cs
+  s_770423f4cdbdc8::t_f374a2135df2e6 1-50
+web/client/src/test-setup.ts
+  s_770423f4cdbdc8::t_c8b7e24c5652fa 2-5
+web/client/src/workspace/layout/DockController.ts
+  s_770423f4cdbdc8::t_2d80964a1266ab 536-563
+web/client/src/workspace/outline/OutlinePanel.tsx
+  s_770423f4cdbdc8::t_184c59ea8a4724 1-2,10,45-50
+web/client/src/workspace/outline/__tests__/OutlinePanel.test.tsx
+  s_770423f4cdbdc8::t_26c9fe8cd6ecd8 1-78
+web/client/vite.config.ts
+  s_770423f4cdbdc8::t_94114dedf747e2 17
+web/server/test/helpers.ts
+  s_770423f4cdbdc8::t_5da7026f29ed8d 148
+web/server/test/realtime.test.ts
+  s_770423f4cdbdc8::t_2b8a2f6de0bbfe 204
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "db4aec5fa822e236d7aadb68a6e2b72aca12d09c",
+  "prompts": {},
+  "sessions": {
+    "s_770423f4cdbdc8": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "73852988-6f19-4a2c-bde3-1b6fadde1025",
+        "model": "unknown"
+      },
+      "human_author": "Dawood Ali <dawood.ali@example.com>"
+    }
+  }
+}
