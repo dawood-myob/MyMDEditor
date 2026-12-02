@@ -1,0 +1,23 @@
+web/README.md
+  s_770423f4cdbdc8::t_c691eb903900fd 101
+web/client/src/pages/AiSettingsManager.tsx
+  s_770423f4cdbdc8::t_69240992fe54b7 40
+web/server/src/modules/ai/providers.ts
+  s_770423f4cdbdc8::t_b7d98404a70a2f 14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ab0ee811145d4a7c6b11d65167dae66c1317e0ce",
+  "prompts": {},
+  "sessions": {
+    "s_770423f4cdbdc8": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "73852988-6f19-4a2c-bde3-1b6fadde1025",
+        "model": "unknown"
+      },
+      "human_author": "Dawood Ali <dawood.ali@example.com>"
+    }
+  }
+}
