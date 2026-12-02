@@ -1,0 +1,29 @@
+web/.env.example
+  s_770423f4cdbdc8::t_a4ed2c05a0e416 27-28
+web/.gitignore
+  s_770423f4cdbdc8::t_6af62ebcfada6e 6-7
+web/README.md
+  s_770423f4cdbdc8::t_15aedcc58e5e58 122-127
+web/certs/README.txt
+  s_770423f4cdbdc8::t_16026abd3d5cef 1
+web/docker-compose.yml
+  s_770423f4cdbdc8::t_a20bbd8d216a02 34-36,39
+web/tls-check.mjs
+  s_770423f4cdbdc8::t_48b1e194b3bb7f 1-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ee59257acf32ec6d5babdab7d51ee7079f093421",
+  "prompts": {},
+  "sessions": {
+    "s_770423f4cdbdc8": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "73852988-6f19-4a2c-bde3-1b6fadde1025",
+        "model": "unknown"
+      },
+      "human_author": "Dawood Ali <dawood.ali@example.com>"
+    }
+  }
+}
