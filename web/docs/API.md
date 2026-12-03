@@ -1,4 +1,4 @@
-# MDHub – API & protocol contract
+# Cortexa (MDHub) – API & protocol contract
 
 Single source of truth shared by `web/server` and `web/client`. If you need to change it, change this file too.
 

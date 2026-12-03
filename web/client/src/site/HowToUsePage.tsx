@@ -1,0 +1,161 @@
+import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { BRAND } from '../brand';
+import { IconArrowRight } from './icons';
+import { DocLayout, Section, type TocItem } from './ContentPages';
+import { PageHero, SiteLayout } from './SiteLayout';
+
+const TOC: TocItem[] = [
+  { id: 'start', label: 'Getting started' },
+  { id: 'workspace', label: 'The workspace' },
+  { id: 'writing', label: 'Writing in Markdown' },
+  { id: 'diagrams', label: 'Drawing ideas with diagrams' },
+  { id: 'collab', label: 'Working together' },
+  { id: 'ai', label: 'The AI assistant' },
+  { id: 'versions', label: 'Versions, import and export' },
+  { id: 'roles', label: 'Roles and administration' },
+  { id: 'companies', label: 'More than one company' },
+  { id: 'structure', label: 'Structuring your memory' },
+  { id: 'shortcuts', label: 'Keyboard shortcuts' },
+  { id: 'faq', label: 'Questions' },
+];
+
+const SHORTCUTS: Array<[string, string]> = [
+  ['Ctrl+K', 'Search documents (inside the editor: insert a link)'],
+  ['Ctrl+B / Ctrl+I', 'Bold / italic'],
+  ['Ctrl+F / Ctrl+H', 'Find / replace'],
+  ['Ctrl+Shift+A', 'Show or hide the AI assistant'],
+  ['Ctrl+Alt+1…3', 'Heading 1 to 3'],
+  ['Double-click a tab', 'Maximise or restore a panel'],
+];
+
+const DIAGRAM = '```mermaid\nflowchart LR\n  Idea --> Draft --> Review --> Published\n```';
+
+const FAQ: Array<[string, ReactNode]> = [
+  ['I forgot my password.', 'Ask your company administrator to reset it. You will be given a temporary password and asked to choose a new one when you sign in.'],
+  ['Why can I read a document but not edit it?', 'Your role is Viewer. Ask an administrator if you need Editor access.'],
+  ['Two people edited the same paragraph. What happens?', 'Edits are merged automatically as you type, and everyone sees them live. If something goes wrong, restore an earlier version from the history.'],
+  ['Can the AI change my document without asking?', 'No. It proposes a change as a before/after difference. Nothing is applied until you press Apply, and Undo restores the previous text.'],
+  ['The AI panel says it is not configured.', 'A company administrator needs to add a provider key under Admin, AI settings, and test the connection.'],
+  ['Do diagrams appear in exported files?', 'Diagrams are stored as text inside the Markdown, so MD and ZIP exports keep the source. They are drawn in the preview. HTML, PDF and Word exports show the diagram source as a code block.'],
+  ['Where is my data?', <>Read the <Link to="/privacy">privacy page</Link> for what is stored and how it is protected.</>],
+];
+
+export default function HowToUsePage() {
+  return (
+    <SiteLayout title="How to use" description={`A friendly guide to ${BRAND.name}: sign in, write, draw, collaborate and use AI.`}>
+      <PageHero
+        eyebrow="How to use"
+        title={`A quick tour of ${BRAND.name}`}
+        lead="Everything you need to start capturing and sharing knowledge in a few minutes."
+      />
+      <DocLayout toc={TOC}>
+        <Section id="start" title="Getting started">
+          <ol>
+            <li><strong>Request access</strong> using the <Link to="/request-access">request page</Link>. You will receive a company name, username and temporary password.</li>
+            <li><strong>Sign in</strong> on the <Link to="/login">sign-in page</Link> and choose your own password when asked.</li>
+            <li><strong>Create a folder and a document</strong> from the Explorer, then start typing.</li>
+          </ol>
+        </Section>
+
+        <Section id="workspace" title="The workspace">
+          <p>The workspace is made of panels you can arrange to suit you.</p>
+          <ul>
+            <li><strong>Explorer</strong> holds folders and documents. Right-click, or press Shift+F10, for actions such as rename and delete.</li>
+            <li><strong>Editor</strong> is where you write. Open several documents as tabs.</li>
+            <li><strong>Preview</strong> shows the formatted result and scrolls together with the editor.</li>
+            <li><strong>Outline</strong> lists the headings. Click one to jump straight to it.</li>
+            <li><strong>AI assistant</strong> is your writing partner (see below).</li>
+          </ul>
+          <p>Drag a tab to rearrange panels, double-click a tab to maximise it, and use the theme button in the header to switch between light and dark. Your layout is remembered.</p>
+        </Section>
+
+        <Section id="writing" title="Writing in Markdown">
+          <p>Use the toolbar or type Markdown directly. A few essentials:</p>
+          <pre><code>{'# Heading\n**bold**  *italic*  `code`\n- list item\n- [ ] task\n[link text](https://example.com)\n| Name | Role |\n| ---- | ---- |'}</code></pre>
+          <p>Link to another document with Ctrl+K, and find text with Ctrl+F.</p>
+        </Section>
+
+        <Section id="diagrams" title="Drawing ideas with diagrams">
+          <p>
+            Turn ideas into pictures with a <code>mermaid</code> code block. The diagram is drawn in the preview and stays as editable text
+            in your document, so it is versioned and searchable like the rest of it.
+          </p>
+          <pre><code>{DIAGRAM}</code></pre>
+          <p>Flowcharts, sequence diagrams, mind maps, timelines and more are supported. You can also ask the AI assistant to draw one for you.</p>
+        </Section>
+
+        <Section id="collab" title="Working together">
+          <p>
+            When colleagues open the same document you see their coloured cursors and edits as they happen. Changes are saved automatically.
+            Avatars in the header show who is online.
+          </p>
+        </Section>
+
+        <Section id="ai" title="The AI assistant">
+          <p>Open it with Ctrl+Shift+A. Ask it to draft, restructure or explain, or pick a quick action by typing <kbd>/</kbd> at the start of a message:</p>
+          <p>Improve writing, Fix grammar, Make shorter, Expand, Simplify, Professional or Friendly tone, Summarise, Generate outline, Translate, Continue writing and Turn into table.</p>
+          <ul>
+            <li>Select text first to work on just that part, or leave nothing selected to work on the whole document.</li>
+            <li>Suggestions arrive as a difference. Press <strong>Apply</strong> to accept, or ignore it. <strong>Undo</strong> restores the text and a version is saved before every AI edit.</li>
+            <li>Your administrator chooses the provider (OpenAI, Claude or Microsoft Copilot).</li>
+          </ul>
+        </Section>
+
+        <Section id="versions" title="Versions, import and export">
+          <ul>
+            <li><strong>Versions:</strong> open the history to compare and restore earlier copies.</li>
+            <li><strong>Import:</strong> bring in existing <code>.md</code> files.</li>
+            <li><strong>Export:</strong> Markdown, HTML, PDF, Word (DOCX) or a ZIP of a whole folder.</li>
+          </ul>
+        </Section>
+
+        <Section id="roles" title="Roles and administration">
+          <ul>
+            <li><strong>Viewer</strong> reads documents.</li>
+            <li><strong>Editor</strong> reads and writes documents.</li>
+            <li><strong>Admin</strong> also manages users, resets passwords and configures AI under the Admin menu, including a Test connection button.</li>
+          </ul>
+        </Section>
+
+        <Section id="companies" title="More than one company">
+          <p>If you belong to several companies, sign in to each one and switch from the account menu without signing in again.</p>
+        </Section>
+
+        <Section id="structure" title="Structuring your memory">
+          <ul>
+            <li>Use one folder per area: products, processes, customers, decisions, troubleshooting.</li>
+            <li>Give each document one clear purpose and a descriptive title.</li>
+            <li>Start with a short summary so people and AI can tell at a glance what it covers.</li>
+            <li>Record the why behind decisions, not just the outcome.</li>
+            <li>Link related documents to each other and keep them up to date.</li>
+          </ul>
+        </Section>
+
+        <Section id="shortcuts" title="Keyboard shortcuts">
+          <p>On a Mac use Cmd instead of Ctrl. The full list is in the workspace under the keyboard icon.</p>
+          <table>
+            <thead><tr><th scope="col">Shortcut</th><th scope="col">Action</th></tr></thead>
+            <tbody>
+              {SHORTCUTS.map(([k, v]) => (
+                <tr key={k}><td><kbd>{k}</kbd></td><td>{v}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </Section>
+
+        <Section id="faq" title="Questions">
+          <div className="site-faq">
+            {FAQ.map(([q, a]) => (
+              <details key={q}>
+                <summary>{q}</summary>
+                <p>{a}</p>
+              </details>
+            ))}
+          </div>
+          <p className="site-prose__next"><Link to="/request-access">Request access <IconArrowRight size={14} /></Link></p>
+        </Section>
+      </DocLayout>
+    </SiteLayout>
+  );
+}

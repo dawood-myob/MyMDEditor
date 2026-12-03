@@ -138,6 +138,26 @@ export function insertCodeBlock(view: Target): boolean {
   return true;
 }
 
+const DIAGRAM = '```mermaid\nflowchart TD\n  A[Start] --> B[Next step]\n```\n';
+
+/** Inserts a Mermaid diagram block (drawn in the preview) with its first label selected for typing over. */
+export function insertDiagram(view: Target): boolean {
+  const { state } = view;
+  const tr = state.changeByRange((range) => {
+    const line = state.doc.lineAt(range.to);
+    const blank = line.text.trim() === '';
+    const from = blank ? line.from : line.to;
+    const prefix = blank ? '' : '\n\n';
+    const label = prefix.length + DIAGRAM.indexOf('Start');
+    return {
+      changes: { from, to: blank ? line.to : from, insert: `${prefix}${DIAGRAM}` },
+      range: EditorSelection.range(from + label, from + label + 'Start'.length),
+    };
+  });
+  view.dispatch(state.update(tr, { scrollIntoView: true, userEvent: 'input.format' }));
+  return true;
+}
+
 const TABLE = '| Column 1 | Column 2 | Column 3 |\n| --- | --- | --- |\n| Cell | Cell | Cell |\n| Cell | Cell | Cell |\n';
 
 export function insertTable(view: Target): boolean {

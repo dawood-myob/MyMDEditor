@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import type { Role } from '../api/types';
+import { BRAND } from '../brand';
 import { useAuth } from './auth';
 import { destinationFor, safeNext } from './nav';
 import { Splash } from './Splash';
@@ -60,7 +61,7 @@ export function Forbidden() {
         <h1 className="app-notice__title">You don't have access to this page</h1>
         <p className="muted">Your role does not allow you to view this area. Ask a company administrator if you need access.</p>
         <Link className="btn btn-primary" to="/">
-          Back to MDHub
+          Back to {BRAND.name}
         </Link>
       </div>
     </div>

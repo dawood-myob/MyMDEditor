@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { BRAND } from '../brand';
 import { Brand } from './Brand';
 
 interface State { error: Error | null }
@@ -26,7 +27,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
           <Brand size={36} />
           <h1 className="app-notice__title">Something went wrong</h1>
           <p className="muted">
-            MDHub hit an unexpected problem. Your documents are safe on the server. You can try again, or reload the page.
+            {BRAND.name} hit an unexpected problem. Your documents are safe on the server. You can try again, or reload the page.
           </p>
           <details className="app-notice__details">
             <summary>Technical details</summary>

@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { readRememberedCompanies, rememberCompanies } from '../app/accounts';
 import { useAuth } from '../app/auth';
 import { Brand } from '../app/Brand';
+import { BRAND } from '../brand';
 import { describeError } from '../app/errors';
 import { PasswordField } from '../app/PasswordField';
 import { useTheme } from '../app/theme';
@@ -109,7 +111,7 @@ export default function LoginPage() {
           <h1 id="login-title" className="app-auth-card__title">
             Sign in
           </h1>
-          <p className="muted">Collaborative Markdown documentation for your team.</p>
+          <p className="muted">{BRAND.tagline}</p>
         </div>
 
         <form onSubmit={(e) => void onSubmit(e)} noValidate>
@@ -208,7 +210,15 @@ export default function LoginPage() {
             {busy ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
+        <p className="app-login__links">
+          <Link to="/request-access">Need an account? Request access</Link>
+        </p>
       </section>
+      <nav className="app-login__foot" aria-label="More">
+        <Link to="/">Home</Link>
+        <Link to="/how-to-use">How to use</Link>
+        <Link to="/privacy">Privacy</Link>
+      </nav>
     </main>
   );
 }

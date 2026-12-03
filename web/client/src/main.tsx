@@ -5,6 +5,7 @@ import './styles/tokens.css';
 import './styles/base.css';
 import './styles/app.css';
 import './styles/accounts.css';
+import './styles/site.css';
 import 'dockview/dist/styles/dockview.css';
 import App from './App';
 import { AuthProvider } from './app/auth';

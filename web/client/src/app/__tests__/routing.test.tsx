@@ -38,7 +38,7 @@ describe('route guards', () => {
   it('shows a loading splash while the session is being checked', () => {
     installFetch({ 'GET /api/auth/me': () => new Promise<never>(() => undefined) });
     renderWithProviders(<App />, { route: '/' });
-    expect(screen.getByRole('status')).toHaveTextContent('Loading MDHub');
+    expect(screen.getByRole('status')).toHaveTextContent('Loading Cortexa');
   });
 
   it('redirects signed-out users to /login and remembers the target in ?next=', async () => {

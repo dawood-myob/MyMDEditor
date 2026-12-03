@@ -59,6 +59,7 @@ export const IconQuote = make(<path d="M7 7h4v4c0 3-1.5 5-4 6M15 7h4v4c0 3-1.5 5
 export const IconCodeBlock = make(<><rect x="3" y="4" width="18" height="16" rx="2" /><path d="m9.5 9.5-2.5 2.5 2.5 2.5M14.5 9.5l2.5 2.5-2.5 2.5" /></>);
 export const IconTable = make(<><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M3 15h18M9 4v16M15 4v16" /></>);
 export const IconRule = make(<path d="M4 12h16" />);
+export const IconDiagram = make(<><rect x="3" y="3" width="7" height="6" rx="1.5" /><rect x="14" y="15" width="7" height="6" rx="1.5" /><path d="M6.5 9v3.5a2 2 0 0 0 2 2H14M12 12l2 2.5-2 2.5" /></>);
 export const IconUndo = make(<path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" />);
 export const IconRedo = make(<path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3" />);
 export const IconWrap = make(<path d="M4 6h16M4 12h13a3 3 0 0 1 0 6h-4m0 0 2-2m-2 2 2 2M4 18h5" />);
@@ -80,4 +81,5 @@ export const IconSend = make(<path d="M21 3 10 14M21 3l-7 18-4-7-7-4z" />);
 export const IconStop = make(<rect x="6" y="6" width="12" height="12" rx="2" />);
 export const IconCopy = make(<><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h8" /></>);
 export const IconAlert = make(<path d="M12 3 2 20h20L12 3zM12 10v4M12 17.5v.01" />);
+export const IconBook = make(<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M9 7h6M9 11h6" />);
 export const IconPalette = make(<path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2s0-2 1.5-2h2a3 3 0 0 0 3-3A9 9 0 0 0 12 3zM7.5 11h.01M10 7.5h.01M14.5 7.5h.01" />);

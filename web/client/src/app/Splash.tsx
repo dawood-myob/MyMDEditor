@@ -1,7 +1,8 @@
+import { BRAND } from '../brand';
 import { Brand } from './Brand';
 import { Spinner } from './ui/Spinner';
 
-export function Splash({ label = 'Loading MDHub…' }: { label?: string }) {
+export function Splash({ label = `Loading ${BRAND.name}…` }: { label?: string }) {
   return (
     <div className="app-splash" role="status" aria-live="polite">
       <Brand size={44} />

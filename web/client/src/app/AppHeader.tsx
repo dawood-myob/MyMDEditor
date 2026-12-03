@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { BRAND } from '../brand';
 import { useAuth } from './auth';
 import { Brand } from './Brand';
 import { homeFor } from './nav';
@@ -15,7 +16,7 @@ export function AppHeader({ crumbs = [] }: { crumbs?: Crumb[] }) {
 
   return (
     <header className="app-header">
-      <Link to={user ? homeFor(user) : '/'} className="app-header__brand" aria-label="MDHub home">
+      <Link to={user ? homeFor(user) : '/'} className="app-header__brand" aria-label={`${BRAND.name} home`}>
         <Brand size={26} />
       </Link>
       {crumbs.length > 0 && (

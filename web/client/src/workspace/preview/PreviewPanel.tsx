@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { resolveRelativePath } from '../lib/paths';
+import { enhanceDiagrams } from '../lib/diagrams';
 import { HEADING_ID_PREFIX, renderMarkdown } from '../lib/markdown';
 import { collectAnchors, lineOfElement, lineToTop, topToLine, type LineAnchor } from '../lib/scrollmap';
 import { LoopGuard } from '../state/bus';
@@ -20,6 +21,7 @@ export default function PreviewPanel() {
   const guard = useRef(new LoopGuard());
   const lastEditorLine = useRef(0);
   const [rendered, setRendered] = useState('');
+  const [themeTick, setThemeTick] = useState(0);
   const loading = !!documentId && !collab.synced && !text && collab.closed === null;
   const empty = !!documentId && collab.synced && text.trim() === '';
 
@@ -36,17 +38,32 @@ export default function PreviewPanel() {
     setRendered(text ? renderMarkdown(text) : '');
   }, [text]);
 
+  // Diagrams are drawn in the active theme, so redraw them when it changes.
+  useEffect(() => {
+    const observer = new MutationObserver(() => setThemeTick((n) => n + 1));
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => observer.disconnect();
+  }, []);
+
   // Keep the scroll position tied to the editor's top line when the content is re-rendered.
   useLayoutEffect(() => {
     if (content.current) {
       content.current.innerHTML = rendered;
+      enhanceDiagrams(content.current, () => {
+        // a diagram finished drawing and changed the height of the page
+        anchorsDirty.current = true;
+        if (scroller.current) {
+          guard.current.arm();
+          scroller.current.scrollTop = lineToTop(getAnchors(), lastEditorLine.current);
+        }
+      });
       anchorsDirty.current = true;
       if (scroller.current && rendered) {
         guard.current.arm();
         scroller.current.scrollTop = lineToTop(getAnchors(), lastEditorLine.current);
       }
     }
-  }, [rendered, getAnchors]);
+  }, [rendered, themeTick, getAnchors]);
 
   // Layout changes (panel resize, images loading, fonts) invalidate the line map.
   useEffect(() => {

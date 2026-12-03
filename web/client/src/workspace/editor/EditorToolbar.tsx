@@ -3,6 +3,7 @@ import {
   IconBold,
   IconCode,
   IconCodeBlock,
+  IconDiagram,
   IconItalic,
   IconLink,
   IconListBullet,
@@ -34,6 +35,7 @@ export type ToolbarAction =
   | 'task'
   | 'quote'
   | 'codeblock'
+  | 'diagram'
   | 'table'
   | 'rule'
   | 'undo'
@@ -79,6 +81,7 @@ const GROUPS: Btn[][] = [
     { id: 'task', label: 'Task list', icon: <IconTask /> },
     { id: 'quote', label: 'Quote', icon: <IconQuote /> },
     { id: 'codeblock', label: 'Code block', icon: <IconCodeBlock /> },
+    { id: 'diagram', label: 'Diagram (Mermaid)', icon: <IconDiagram /> },
     { id: 'table', label: 'Table', icon: <IconTable /> },
     { id: 'rule', label: 'Horizontal rule', icon: <IconRule /> },
   ],

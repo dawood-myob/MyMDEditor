@@ -1,10 +1,29 @@
-# MDHub - Enterprise Markdown Collaboration Platform
+# Cortexa - the living memory of your organisation
 
-MDHub is the web evolution of the **MyMDEditor** desktop app. Companies get an isolated
-workspace where teams organise policies, documentation and help articles as Markdown in
-folders, and **edit the same document at the same time** (Google-Docs style).
+Cortexa (formerly the MDHub web platform) is the web evolution of the **MyMDEditor** desktop app. Companies get an isolated
+workspace where people and AI co-create the knowledge an organisation runs on - facts, decisions, procedures and
+diagrams - as Markdown in folders, and **edit the same document at the same time** (Google-Docs style).
+The `.md` files stay readable by humans and by AI agents, so the same memory can be reused to build, support and troubleshoot.
 
 Developed by **Dawood Ali** - [www.dawoodali.co.nz](https://www.dawoodali.co.nz)
+
+> The product name lives in one place: `client/src/brand.ts`. Internal identifiers (the `mdhub-data` volume, the
+> `X-Requested-With: mdhub` header, `mdhub.*` localStorage keys) keep their original names so existing installs keep working.
+
+## Public site
+
+Signed-out visitors land on a public home page (`/`) with an overview and infographics. Signed-in users go straight to their workspace.
+
+| Route | Page |
+|---|---|
+| `/` | Home: vision, how it works, features, trust |
+| `/how-to-use` | User guide with shortcuts, AI, diagrams and FAQ |
+| `/about` | Vision and principles |
+| `/request-access` | Invitation-only access: a ready-made message and a LinkedIn link |
+| `/privacy`, `/terms` | Privacy and terms |
+| `/login` | Sign in |
+
+To change the contact link, edit `linkedIn` in `client/src/brand.ts`.
 
 ## Features
 
@@ -16,6 +35,7 @@ Developed by **Dawood Ali** - [www.dawoodali.co.nz](https://www.dawoodali.co.nz)
 | Folders and documents | Create / rename / move (drag and drop) / delete folders and `.md` files. Full-text search (SQLite FTS5). |
 | Versions | Automatic snapshots, manual labelled versions, line diff, restore. |
 | Real-time collaboration | Yjs CRDT over WebSockets (y-websocket protocol): no overwritten changes, live cursors, presence avatars, offline buffering. |
+| Diagrams | Draw ideas in a ` ```mermaid ` code block (or the toolbar's Diagram button). Rendered in the preview in the current theme; the source stays as text in the `.md` file. HTML / PDF / DOCX exports and the AI panel show the diagram source as a code block. |
 | Import / export | Import `.md` files, folders, or ZIPs. Export a document as MD / HTML / DOCX / PDF, a folder or the whole workspace as ZIP (hierarchy preserved). |
 | AI assistant | Optional AI co-author panel (OpenAI, Claude, Microsoft Copilot via Azure OpenAI). Chat to draft, edit, refine and summarise; edits are proposed as diffs and only applied when you click Apply. Configured per company by admins. |
 
@@ -161,7 +181,7 @@ credentials). Choose *Another company...* to type one, or *Platform administrato
 
 ## Production deployment
 
-* Put MDHub behind a TLS reverse proxy (Caddy, nginx, Traefik) and set `COOKIE_SECURE=true`,
+* Put Cortexa behind a TLS reverse proxy (Caddy, nginx, Traefik) and set `COOKIE_SECURE=true`,
   `TRUST_PROXY=true`. The proxy **must forward WebSocket upgrades** on `/ws/`.
 * Change the bootstrap password immediately; do not leave `SEED_DEMO` on.
 * The container runs as a non-root user with `no-new-privileges`.

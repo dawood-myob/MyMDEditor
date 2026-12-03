@@ -15,7 +15,7 @@ import { useWorkspace } from '../state/WorkspaceContext';
 import { uniqueName } from '../lib/names';
 import { IconCloudOff, IconCheck, IconEdit, IconFilePlus } from '../ui/icons';
 import { editorTheme, highlightExtension } from './cmTheme';
-import { exitEmptyTaskItem, insertCodeBlock, insertLink, insertRule, insertTable, setHeading, toggleInline, toggleLinePrefix } from './commands';
+import { exitEmptyTaskItem, insertCodeBlock, insertDiagram, insertLink, insertRule, insertTable, setHeading, toggleInline, toggleLinePrefix } from './commands';
 import { PresenceAvatars } from './PresenceAvatars';
 import { EditorToolbar, type ToolbarAction } from './EditorToolbar';
 
@@ -250,6 +250,7 @@ export default function EditorPanel() {
       case 'task': toggleLinePrefix(view, 'task'); break;
       case 'quote': toggleLinePrefix(view, 'quote'); break;
       case 'codeblock': insertCodeBlock(view); break;
+      case 'diagram': insertDiagram(view); break;
       case 'table': insertTable(view); break;
       case 'rule': insertRule(view); break;
       case 'undo': session?.undoManager.undo(); break;
@@ -287,6 +288,12 @@ export default function EditorPanel() {
             <IconFilePlus size={15} /> New document
           </button>
         )}
+        <ul className="ws-welcome-tips" aria-label="Getting started">
+          <li><strong>Write together.</strong> Open the same document in two windows to see live cursors.</li>
+          <li><strong>Think visually.</strong> Add a <code>mermaid</code> code block to draw a diagram that renders in the preview.</li>
+          <li><strong>Ask the AI.</strong> Open the AI panel to draft, refine and summarise; you approve every change.</li>
+        </ul>
+        <a className="ws-welcome-link" href="/how-to-use" target="_blank" rel="noopener">Read the user guide</a>
       </div>
     );
   }

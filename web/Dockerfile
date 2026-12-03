@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# MDHub - multi-stage build. Build context is the `web` directory.
+# Cortexa (MDHub) - multi-stage build. Build context is the `web` directory.
 
 # ---------- 1. Client (React + Vite) ----------
 FROM node:24-bookworm-slim AS client-build

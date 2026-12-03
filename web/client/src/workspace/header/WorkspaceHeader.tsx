@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { BRAND } from '../../brand';
+import { BrandMark } from '../../app/Brand';
 import { useTheme } from '../../app/theme';
 import { UserMenu } from '../../app/UserMenu';
 import { AiButton } from '../ai/AiButton';
@@ -6,7 +9,7 @@ import type { DockController } from '../layout/DockController';
 import { ViewMenu } from '../layout/ViewMenu';
 import { SearchBox } from '../search/SearchBox';
 import { useWorkspace } from '../state/WorkspaceContext';
-import { IconHelp, IconMoon, IconSun } from '../ui/icons';
+import { IconBook, IconHelp, IconMoon, IconSun } from '../ui/icons';
 import { ShortcutsDialog } from './ShortcutsDialog';
 import { ExportMenu, ImportMenu } from './TransferMenus';
 
@@ -50,11 +53,9 @@ export function WorkspaceHeader({ ctl }: { ctl: DockController | null }) {
 
   return (
     <header className="ws-header" role="banner">
-      <div className="ws-brand" title="MDHub">
-        <span className="ws-logo" aria-hidden="true">
-          M↓
-        </span>
-        <span className="ws-brand-name">MDHub</span>
+      <div className="ws-brand" title={BRAND.name}>
+        <BrandMark size={22} />
+        <span className="ws-brand-name">{BRAND.name}</span>
         {company && <span className="ws-company" data-testid="company-name">{company}</span>}
       </div>
       <Breadcrumb />
@@ -67,6 +68,9 @@ export function WorkspaceHeader({ ctl }: { ctl: DockController | null }) {
         <button type="button" className="ws-iconbtn" aria-label="Toggle theme" title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} onClick={toggle} data-testid="theme-toggle">
           {theme === 'dark' ? <IconSun size={16} /> : <IconMoon size={16} />}
         </button>
+        <Link className="ws-iconbtn" to="/how-to-use" target="_blank" rel="noopener" aria-label="Open the user guide in a new tab" title="User guide" data-testid="guide-link">
+          <IconBook size={16} />
+        </Link>
         <button type="button" className="ws-iconbtn" aria-label="Keyboard shortcuts" title="Keyboard shortcuts" onClick={() => setHelp(true)} data-testid="help-button">
           <IconHelp size={16} />
         </button>
