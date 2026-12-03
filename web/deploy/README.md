@@ -37,7 +37,8 @@
 - **Deploy now** (don't wait for the timer): `Start-ScheduledTask 'MDHub AutoDeploy'`
 - **Emergency deploy without CI:** `powershell -File C:\docker\mdhub\bin\mdhub-autodeploy.ps1 -SkipCiGate -Force`
 - **Pause deploys:** `Disable-ScheduledTask 'MDHub AutoDeploy'` (resume with `Enable-ScheduledTask`).
-- **A failed commit** is skipped until a newer commit lands on `main`. Fix forward, or use `-Force` to retry.
+- **CI failed?** The agent keeps checking: click *Re-run failed jobs* on GitHub (or push a fix) and it deploys once CI is green.
+- **Deploy failed its health check?** It rolls back, and that commit is skipped until a newer one lands on `main`. Fix forward, or use `-Force` to retry.
 - **Change live settings:** edit `C:\docker\mdhub\src\web\.env`, then run the agent with `-Force` (or `docker compose up -d` in that folder).
 - **Update the agent itself:** edit `web/deploy/mdhub-autodeploy.ps1`, then re-run `install-autodeploy.ps1`.
 - **Restore data:** stop the container, then  

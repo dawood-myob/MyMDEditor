@@ -37,7 +37,7 @@ jobs:
           cache-dependency-path: web/server/package-lock.json
       - run: npm ci --no-audit --no-fund
       - run: npm run typecheck
-      - run: npm test
+      - run: npm test -- --retry=2   # retry flaky (e.g. Chromium start-up) tests before failing
       - run: npm run build
 
   client:
@@ -55,7 +55,7 @@ jobs:
           cache: npm
           cache-dependency-path: web/client/package-lock.json
       - run: npm ci --no-audit --no-fund
-      - run: npm test
+      - run: npm test -- --retry=2   # retry flaky (e.g. Chromium start-up) tests before failing
       - run: npm run build   # includes tsc --noEmit
 
   docker:

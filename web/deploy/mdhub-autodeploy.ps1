@@ -147,12 +147,16 @@ try {
     } elseif ($hasWorkflow) {
         $ci = Get-CiConclusion $target
         if ($ci -in @('missing', 'running', 'queued')) {
-            if ((Read-State $pendingFile) -ne $target) { Write-Log "$short waiting for CI ($ci)."; Set-Content $pendingFile $target }
+            if ((Read-State $pendingFile) -ne "wait-$target") { Write-Log "$short waiting for CI ($ci)."; Set-Content $pendingFile "wait-$target" }
             exit 0
         }
         if ($ci -ne 'success') {
-            Write-Log "$short CI finished with '$ci'; not deploying." 'WARN'
-            Set-Content $failedFile $target
+            # Not marked as failed: a re-run of the workflow on GitHub can still turn this green,
+            # so keep re-checking (log only once per SHA).
+            if ((Read-State $pendingFile) -ne "ci-$ci-$target") {
+                Write-Log "$short CI finished with '$ci'; not deploying. Re-run the workflow on GitHub or push a fix." 'WARN'
+                Set-Content $pendingFile "ci-$ci-$target"
+            }
             exit 0
         }
         Write-Log "$short CI passed."
