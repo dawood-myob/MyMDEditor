@@ -36,6 +36,19 @@ describe('section helpers', () => {
     expect(out).not.toContain('### Tips');
   });
 
+  it('ignores a repeated heading so read, edit and write back does not duplicate it', () => {
+    const read = readSection(DOC, { heading: 'Usage' }).text;
+    const out = replaceSection(DOC, { heading: 'Usage' }, read.replace('use it', 'use it well'));
+    expect(out.match(/^## Usage$/gm)).toHaveLength(1);
+    expect(readSection(out, { heading: 'Usage' }).text).toBe('## Usage\n\nuse it well\n\n### Tips\ntip');
+    expect(replaceSection(DOC, { heading: 'usage' }, '##   Usage  \n\nbody').match(/^## Usage$/gm)).toHaveLength(1);
+  });
+
+  it('keeps a leading heading that is a different heading or a different level', () => {
+    expect(replaceSection(DOC, { heading: 'Usage' }, '### Usage\nsub')).toContain('## Usage\n\n### Usage\nsub');
+    expect(replaceSection(DOC, { heading: 'Usage' }, '## Other\nx')).toContain('## Usage\n\n## Other\nx');
+  });
+
   it('appends to the end of the document with one blank line', () => {
     expect(appendToDocument('# A\nx\n', 'more')).toBe('# A\nx\n\nmore\n');
     expect(appendToDocument('', 'first')).toBe('first\n');

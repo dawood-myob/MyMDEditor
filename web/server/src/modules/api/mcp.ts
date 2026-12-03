@@ -165,7 +165,7 @@ function buildTools(ws: ApiWorkspace): Tool[] {
     {
       name: 'replace_section',
       title: 'Replace a section',
-      description: 'Replaces the body under one heading (the heading stays). A restore point of the old text is kept.',
+      description: 'Replaces the body under one heading (the heading stays; if your text starts with that same heading, as read_section returns it, the repeat is ignored). A restore point of the old text is kept.',
       scope: 'docs:write',
       readOnly: false,
       schema: z.object({ ...docRef, ...sectionRef, content: z.string().max(1_000_000), expectedEtag: etagField }),

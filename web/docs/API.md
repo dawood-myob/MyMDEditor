@@ -286,7 +286,7 @@ A second, machine-oriented entry point for integrations and AI agents. It is **c
 | `PATCH /api/v1/documents/:id` | write | rename or move |
 | `PUT /api/v1/documents/:id/content` | write | **`If-Match` required**: `428 precondition_required` without it, `412 precondition_failed` (with `details.currentEtag`) on mismatch, `*` overrides |
 | `POST /api/v1/documents/:id/append` | write | `{ content, heading?, index? }` |
-| `GET /api/v1/documents/:id/outline`, `GET/PUT /api/v1/documents/:id/section` | read / write | select a section by `heading` or `index` |
+| `GET /api/v1/documents/:id/outline`, `GET/PUT /api/v1/documents/:id/section` | read / write | select a section by `heading` or `index`; `PUT` replaces the body under the heading, and a leading repeat of that same heading (as `GET` returns it) is ignored |
 | `GET/POST /api/v1/documents/:id/versions`, `GET …/:versionId`, `POST …/:versionId/restore` | read / write | |
 | `DELETE /api/v1/documents/:id` | delete | |
 

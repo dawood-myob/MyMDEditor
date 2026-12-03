@@ -74,12 +74,20 @@ export function readSection(md: string, ref: SectionRef): { title: string; level
   return { title: span.item.title, level: span.item.level, index: span.item.index, text };
 }
 
-/** Replaces everything under a heading (up to the next heading of the same or higher level); the heading itself stays. */
+/**
+ * Replaces everything under a heading (up to the next heading of the same or higher level); the heading itself stays.
+ * If the new text starts with that same heading (same level and title), as text from readSection does, the repeat is
+ * dropped so a read-edit-write round trip does not duplicate the heading.
+ */
 export function replaceSection(md: string, ref: SectionRef, body: string): string {
   const eol = eolOf(md);
   const lines = linesOf(md);
   const span = findSection(md, ref);
-  const cleaned = body.replace(/\r\n/g, '\n').replace(/^\n+|\s+$/g, '');
+  let cleaned = body.replace(/\r\n/g, '\n').replace(/^\n+|\s+$/g, '');
+  const first = HEADING_RE.exec(cleaned.split('\n', 1)[0]!);
+  if (first && first[1]!.length === span.item.level && first[2]!.trim().toLowerCase() === span.item.title.toLowerCase()) {
+    cleaned = cleaned.split('\n').slice(1).join('\n').replace(/^\n+/, '');
+  }
   const insert = cleaned === '' ? [''] : ['', ...cleaned.split('\n'), ''];
   return [...lines.slice(0, span.start + 1), ...insert, ...lines.slice(span.end)].join(eol);
 }
