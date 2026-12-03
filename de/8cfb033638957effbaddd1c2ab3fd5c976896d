@@ -1,0 +1,27 @@
+web/client/src/app/developerPack.ts
+  s_770423f4cdbdc8::t_f37eac764e417c 1-130
+web/client/src/app/ui/icons.tsx
+  s_770423f4cdbdc8::t_e0ffdc3c1595fb 35
+web/client/src/pages/ApiAccessManager.tsx
+  s_770423f4cdbdc8::t_58355f01ddc49c 14-15,19,78,274-299
+web/client/src/pages/__tests__/AdminApiPage.test.tsx
+  s_770423f4cdbdc8::t_9c15208b75c1db 312-337
+web/client/src/styles/app.css
+  s_770423f4cdbdc8::t_df8c0e3910b09d 231-232
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "de8cfb033638957effbaddd1c2ab3fd5c976896d",
+  "prompts": {},
+  "sessions": {
+    "s_770423f4cdbdc8": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "73852988-6f19-4a2c-bde3-1b6fadde1025",
+        "model": "unknown"
+      },
+      "human_author": "Dawood Ali <dawood.ali@example.com>"
+    }
+  }
+}
