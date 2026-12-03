@@ -38,6 +38,7 @@ To change the contact link, edit `linkedIn` in `client/src/brand.ts`.
 | Diagrams | Draw ideas in a ` ```mermaid ` code block (or the toolbar's Diagram button). Rendered in the preview in the current theme; the source stays as text in the `.md` file. HTML / PDF / DOCX exports and the AI panel show the diagram source as a code block. |
 | Import / export | Import `.md` files, folders, or ZIPs. Export a document as MD / HTML / DOCX / PDF, a folder or the whole workspace as ZIP (hierarchy preserved). |
 | AI assistant | Optional AI co-author panel (OpenAI, Claude, Microsoft Copilot via Azure OpenAI). Chat to draft, edit, refine and summarise; edits are proposed as diffs and only applied when you click Apply. Configured per company by admins. |
+| API and MCP | Company admins create API clients (Client ID + secret, read / write / full access) under Admin, API access. Clients trade the secret for a short-lived token (30 minutes idle, 8 hours max) and use a versioned REST API, or connect AI agents to the built-in MCP server at `/mcp`. Company-scoped, audited, rate limited. See [Developers](#api-and-mcp). |
 
 ## Architecture
 
@@ -104,6 +105,29 @@ Set via `.env` / compose environment (full list with extra tunables in `docs/API
 | `AI_MAX_OUTPUT_TOKENS` | `4096` | maximum tokens in one AI reply |
 | `AI_TIMEOUT_SECONDS` | `120` | upstream LLM timeout |
 | `AI_ALLOW_PRIVATE_ENDPOINTS` | `false` | allow `http://` and private/local LLM endpoints (Ollama, internal gateways) |
+| `PUBLIC_URL` | derived from the request | public address (for example `https://cortexa.example.com`) shown to API users and used in the OpenAPI / MCP discovery documents |
+| `API_TOKEN_IDLE_MINUTES` | `30` | an API access token stops working after this long without use |
+| `API_TOKEN_MAX_HOURS` | `8` | absolute lifetime of an API access token |
+| `API_RATE_LIMIT_PER_MIN` | `600` | requests per API client per minute |
+| `API_MAX_CLIENTS_PER_COMPANY` | `50` | API clients per company |
+| `API_AUDIT_RETENTION_DAYS` | `90` | how long API activity is kept |
+
+## API and MCP
+
+Build on Cortexa, or let AI agents use your organisation's knowledge. Everything is scoped to one company.
+
+1. A company admin opens **Admin, API access**, chooses **New API client**, picks read / write / full access and copies the **Client ID** and **secret** (shown once).
+2. Exchange them for a token (expires after 30 minutes without use):
+
+   ```bash
+   curl -s -X POST http://localhost:8080/api/v1/oauth/token \
+     -d grant_type=client_credentials -d client_id=cxa_c_... -d client_secret=cxa_s_...
+   ```
+
+3. Call the API with `Authorization: Bearer <access_token>`, for example `GET /api/v1/search?q=onboarding`. Replacing a document needs `If-Match` with its `ETag`.
+4. AI agents connect to `http://localhost:8080/mcp` (Streamable HTTP, same Bearer token) and get tools to search, read, create and update documents.
+
+Writes go straight in and are attributed to the client in the document history; every call is listed under Recent activity. The public guide is at `/developers`; the full contract (endpoints, errors, MCP tools) is in [`docs/API.md`](docs/API.md) and `/api/v1/openapi.json`.
 
 ## AI assistant
 

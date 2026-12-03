@@ -32,6 +32,8 @@ export function authHook(ctx: AppContext) {
   return async (req: FastifyRequest, reply: FastifyReply): Promise<void> => {
     const url = req.url;
     if (!(url === '/api' || url.startsWith('/api/') || url.startsWith('/api?'))) return;
+    // The public v1 API and its token endpoint use Bearer tokens only: no cookies, no CSRF header.
+    if (url === '/api/v1' || url.startsWith('/api/v1/') || url.startsWith('/api/v1?')) return;
     if (!SAFE_METHODS.has(req.method) && req.headers['x-requested-with'] !== 'mdhub') throw errors.csrf();
     const token = readCookie(req.headers.cookie, COOKIE_NAME);
     if (!token) return;

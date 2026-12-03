@@ -70,6 +70,7 @@ describe('public pages', () => {
   it.each([
     ['/about', /brain that remembers/i],
     ['/how-to-use', /quick tour/i],
+    ['/developers', /build on/i],
     ['/privacy', /stay in your control/i],
     ['/terms', /simple, fair terms/i],
     ['/request-access', /get your team into/i],
@@ -88,6 +89,20 @@ describe('public pages', () => {
     const links = Array.from(toc.querySelectorAll('a'));
     expect(links.length).toBeGreaterThan(8);
     for (const a of links) {
+      expect(document.getElementById(a.getAttribute('href')!.slice(1))).not.toBeNull();
+    }
+  });
+
+  it('developer guide documents the token flow and the MCP address, and is reachable from the nav', async () => {
+    installFetch(signedOut());
+    renderWithProviders(<App />, { route: '/developers' });
+    await screen.findByRole('heading', { level: 1, name: /build on/i });
+    expect(screen.getAllByText(/\/api\/v1\/oauth\/token/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/\/mcp/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/30 minutes without use/)).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /^Developers/ }).length).toBeGreaterThan(0);
+    const toc = screen.getByRole('navigation', { name: 'On this page' });
+    for (const a of Array.from(toc.querySelectorAll('a'))) {
       expect(document.getElementById(a.getAttribute('href')!.slice(1))).not.toBeNull();
     }
   });

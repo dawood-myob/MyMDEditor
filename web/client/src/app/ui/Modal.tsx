@@ -115,7 +115,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
         tabIndex={-1}
         onKeyDown={onKeyDown}
       >
-        <header className="app-modal__header">
+        <div className="app-modal__header">
           <div>
             <h2 className="app-modal__title" id={titleId}>
               {title}
@@ -129,9 +129,9 @@ export function Modal({ open, onClose, title, description, children, footer, siz
           <button className="btn btn-ghost btn-icon" onClick={onClose} disabled={!dismissable} aria-label="Close dialog">
             <IconClose size={16} />
           </button>
-        </header>
+        </div>
         <div className="app-modal__body">{children}</div>
-        {footer && <footer className="app-modal__footer">{footer}</footer>}
+        {footer && <div className="app-modal__footer">{footer}</div>}
       </div>
     </div>,
     document.body,

@@ -13,6 +13,8 @@ import PlatformPage from './pages/PlatformPage';
 
 const WorkspacePage = lazy(() => import('./workspace/WorkspacePage'));
 const AdminAiPage = lazy(() => import('./pages/AdminAiPage'));
+const AdminApiPage = lazy(() => import('./pages/AdminApiPage'));
+const DevelopersPage = lazy(() => import('./site/DevelopersPage'));
 const AboutPage = lazy(() => import('./site/ContentPages').then((m) => ({ default: m.AboutPage })));
 const PrivacyPage = lazy(() => import('./site/ContentPages').then((m) => ({ default: m.PrivacyPage })));
 const TermsPage = lazy(() => import('./site/ContentPages').then((m) => ({ default: m.TermsPage })));
@@ -59,9 +61,20 @@ export default function App() {
           </RequireAuth>
         }
       />
+      <Route
+        path="/admin/api"
+        element={
+          <RequireAuth roles={['admin']}>
+            <Suspense fallback={<Splash label="Loading API access…" />}>
+              <AdminApiPage />
+            </Suspense>
+          </RequireAuth>
+        }
+      />
       <Route path="/" element={<HomeRoute workspace={workspace} />} />
       <Route path="/about" element={publicPage(<AboutPage />)} />
       <Route path="/how-to-use" element={publicPage(<HowToUsePage />)} />
+      <Route path="/developers" element={publicPage(<DevelopersPage />)} />
       <Route path="/privacy" element={publicPage(<PrivacyPage />)} />
       <Route path="/terms" element={publicPage(<TermsPage />)} />
       <Route path="/request-access" element={publicPage(<RequestAccessPage />)} />

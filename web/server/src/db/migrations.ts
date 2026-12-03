@@ -161,6 +161,57 @@ ALTER TABLE users ADD COLUMN link_group TEXT;
 CREATE INDEX ix_users_link_group ON users (link_group) WHERE link_group IS NOT NULL;
 `,
   },
+  {
+    id: 4,
+    name: 'api_access',
+    sql: `
+CREATE TABLE api_clients (
+  id TEXT PRIMARY KEY,
+  client_id TEXT NOT NULL UNIQUE,
+  company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  secret_hash TEXT NOT NULL,
+  secret_hint TEXT NOT NULL,
+  scopes TEXT NOT NULL,
+  disabled INTEGER NOT NULL DEFAULT 0,
+  expires_at TEXT,
+  created_by_name TEXT,
+  created_at TEXT NOT NULL,
+  secret_rotated_at TEXT,
+  last_used_at TEXT,
+  last_used_ip TEXT
+);
+CREATE INDEX ix_api_clients_company ON api_clients (company_id);
+
+CREATE TABLE api_tokens (
+  id TEXT PRIMARY KEY,
+  client_pk TEXT NOT NULL REFERENCES api_clients(id) ON DELETE CASCADE,
+  scopes TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  last_used_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  absolute_expires_at TEXT NOT NULL
+);
+CREATE INDEX ix_api_tokens_client ON api_tokens (client_pk);
+CREATE INDEX ix_api_tokens_expires ON api_tokens (expires_at);
+
+CREATE TABLE api_audit (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+  client_pk TEXT,
+  client_name TEXT NOT NULL,
+  channel TEXT NOT NULL,
+  action TEXT NOT NULL,
+  target TEXT,
+  status INTEGER NOT NULL,
+  ip TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX ix_api_audit_company ON api_audit (company_id, id);
+CREATE INDEX ix_api_audit_client ON api_audit (client_pk, id);
+`,
+  },
 ];
 
 export function migrate(db: Db): number {

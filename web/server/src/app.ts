@@ -41,6 +41,11 @@ import { AiService } from './modules/ai/service.js';
 import { aiRoutes } from './modules/ai/routes.js';
 import { accountRoutes, platformAccountRoutes } from './auth/accounts.js';
 import { bootstrapSuperadmin, seedDemo } from './seed.js';
+import { ApiClientService, ClientRateLimiter } from './modules/api/clients.js';
+import { ApiWorkspace } from './modules/api/workspace.js';
+import { apiClientRoutes } from './modules/api/routes.js';
+import { v1Routes } from './modules/api/v1.js';
+import { mcpRoutes } from './modules/api/mcp.js';
 
 export interface BuiltApp {
   app: FastifyInstance;
@@ -87,6 +92,9 @@ export async function createApp(config: Config): Promise<BuiltApp> {
   const users = new UserService(ctx, companies);
   const importExport = new ImportExportService(ctx, tree, docs);
   const ai = new AiService(ctx, new SecretBox(config.dataDir, config.ai.secretKey), docs);
+  const apiClients = new ApiClientService(db, config);
+  const apiLimiter = new ClientRateLimiter(config.api.rateLimitPerMin);
+  const apiWorkspace = new ApiWorkspace(ctx, tree, docs, search);
 
   await app.register(fastifyCookie);
   await app.register(fastifyHelmet, {
@@ -116,7 +124,12 @@ export async function createApp(config: Config): Promise<BuiltApp> {
     global: true,
     max: config.rateLimitPerMin,
     timeWindow: '1 minute',
-    allowList: (req) => !req.url.startsWith('/api/') || req.url.startsWith('/api/health') || req.url.startsWith('/api/events'),
+    // /api/v1 (except the token endpoint) and /mcp are limited per client instead of per IP
+    allowList: (req) =>
+      !req.url.startsWith('/api/') ||
+      req.url.startsWith('/api/health') ||
+      req.url.startsWith('/api/events') ||
+      (req.url.startsWith('/api/v1/') && !req.url.startsWith('/api/v1/oauth/')),
     keyGenerator: (req) => req.ip,
     errorResponseBuilder: (_req, context) => errors.rateLimited(Math.max(1, Math.ceil(context.ttl / 1000))),
   });
@@ -134,6 +147,12 @@ export async function createApp(config: Config): Promise<BuiltApp> {
     }
   });
 
+  app.addContentTypeParser('application/x-www-form-urlencoded', { parseAs: 'string' }, (_req, body, done) => {
+    const text = typeof body === 'string' ? body : body.toString('utf8');
+    done(null, Object.fromEntries(new URLSearchParams(text)));
+  });
+
+  app.decorateRequest('api', null);
   app.addHook('onRequest', authHook(ctx));
   app.addHook('onSend', async (req, reply, payload) => {
     reply.header('x-request-id', req.id);
@@ -174,6 +193,9 @@ export async function createApp(config: Config): Promise<BuiltApp> {
   await app.register(aiRoutes(ctx, ai));
   await app.register(accountRoutes(ctx));
   await app.register(platformAccountRoutes(ctx));
+  await app.register(apiClientRoutes(ctx, apiClients));
+  await app.register(v1Routes(ctx, apiClients, apiLimiter, apiWorkspace));
+  await app.register(mcpRoutes(ctx, apiClients, apiLimiter, apiWorkspace));
 
   const indexFile = path.join(config.clientDir, 'index.html');
   const hasClient = fs.existsSync(indexFile);
@@ -209,6 +231,7 @@ export async function createApp(config: Config): Promise<BuiltApp> {
     purgeTimer = setInterval(() => {
       try {
         sessions.purgeExpired();
+        apiClients.purge();
       } catch (e) {
         log.warn({ err: e }, 'session purge failed');
       }

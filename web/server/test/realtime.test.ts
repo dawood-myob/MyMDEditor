@@ -121,6 +121,41 @@ const connect = (docId: string, who: Client, origin?: string) => new YClient(bas
 const dbContent = (id: string): string => env.ctx.db.get<{ content: string }>('SELECT content FROM documents WHERE id = ?', id)!.content;
 
 describe('realtime collaboration', () => {
+  it('shows API and MCP writes in an open editor and merges them with typing', async () => {
+    const d = await newDoc('# Live\n\nbefore');
+    const editor = await connect(d.id, T.editor);
+    const made = await T.admin.post('/api/api-clients', { name: 'Live bot', scopes: ['docs:read', 'docs:write'] });
+    const tok = await env.app.inject({
+      method: 'POST',
+      url: '/api/v1/oauth/token',
+      headers: { 'content-type': 'application/json' },
+      payload: JSON.stringify({ grant_type: 'client_credentials', client_id: made.json.client.clientId, client_secret: made.json.clientSecret }),
+    });
+    const bearer = { authorization: `Bearer ${JSON.parse(tok.body).access_token}`, 'content-type': 'application/json' };
+
+    const put = await env.app.inject({ method: 'PUT', url: `/api/v1/documents/${d.id}/content`, headers: { ...bearer, 'if-match': '*' }, payload: JSON.stringify({ content: '# Live\n\nrewritten by the API' }) });
+    expect(put.statusCode).toBe(200);
+    await waitFor(() => editor.text.toString() === '# Live\n\nrewritten by the API');
+
+    const app1 = await env.app.inject({ method: 'POST', url: `/api/v1/documents/${d.id}/append`, headers: bearer, payload: JSON.stringify({ content: 'appended over REST' }) });
+    expect(app1.statusCode).toBe(200);
+    await waitFor(() => editor.text.toString().includes('appended over REST'));
+
+    const mcp = await env.app.inject({
+      method: 'POST',
+      url: '/mcp',
+      headers: bearer,
+      payload: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'append_to_document', arguments: { id: d.id, content: 'appended by an agent' } } }),
+    });
+    expect(JSON.parse(mcp.body).result.isError).toBeUndefined();
+    await waitFor(() => editor.text.toString().includes('appended by an agent'));
+
+    editor.doc.transact(() => editor.text.insert(0, 'typed: '));
+    await waitFor(() => dbContent(d.id).startsWith('typed: # Live'));
+    expect(dbContent(d.id)).toContain('appended by an agent');
+    editor.close();
+  });
+
   it('seeds the shared text from stored content and does not duplicate it for later clients', async () => {
     const d = await newDoc('# Seeded\n\nfrom the database');
     const a = await connect(d.id, T.editor);

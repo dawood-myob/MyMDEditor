@@ -82,6 +82,7 @@ export function SiteLayout({ title, description = BRAND.description, children }:
             <Link to="/#how">How it works</Link>
             <Link to="/#features">Features</Link>
             <NavLink to="/how-to-use" className={navClass}>How to use</NavLink>
+            <NavLink to="/developers" className={navClass}>Developers</NavLink>
             <NavLink to="/about" className={navClass}>About</NavLink>
             <div className="site-nav__cta">
               {user ? (
@@ -137,6 +138,7 @@ export function SiteLayout({ title, description = BRAND.description, children }:
             <Link to="/#how">How it works</Link>
             <Link to="/#features">Features</Link>
             <Link to="/how-to-use">How to use</Link>
+            <Link to="/developers">Developers (API and MCP)</Link>
           </nav>
           <nav aria-label="Company">
             <h2>Company</h2>

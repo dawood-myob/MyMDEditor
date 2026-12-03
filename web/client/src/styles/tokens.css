@@ -20,7 +20,9 @@ html[data-theme='light'] {
   --danger: #cf222e;
   --danger-soft: rgba(207, 34, 46, 0.12);
   --success: #1a7f37;
+  --success-fg: #15692d;
   --warning: #9a6700;
+  --warning-fg: #7a5200;
   --editor-bg: #ffffff;
   --editor-active-line: #f5f6fc;
   --editor-selection: rgba(79, 70, 229, 0.2);
@@ -52,7 +54,9 @@ html[data-theme='dark'] {
   --danger: #ff7b72;
   --danger-soft: rgba(255, 123, 114, 0.16);
   --success: #56d364;
+  --success-fg: #56d364;
   --warning: #d29922;
+  --warning-fg: #d29922;
   --editor-bg: #161925;
   --editor-active-line: #202435;
   --editor-selection: rgba(140, 148, 255, 0.32);

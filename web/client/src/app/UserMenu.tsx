@@ -7,7 +7,7 @@ import { LinkedAccountsDialog } from './LinkedAccountsDialog';
 import { ROLE_LABEL, ROLE_TONE } from './roles';
 import { useTheme } from './theme';
 import { Badge } from './ui/Badge';
-import { IconBuilding, IconCheck, IconChevronDown, IconKey, IconLogout, IconMoon, IconSparkles, IconSun, IconUsers } from './ui/icons';
+import { IconBuilding, IconCheck, IconChevronDown, IconCode, IconKey, IconLogout, IconMoon, IconSparkles, IconSun, IconUsers } from './ui/icons';
 import { useToast } from './ui/Toast';
 import { initials } from './utils';
 
@@ -232,6 +232,11 @@ export function UserMenu() {
           {user.role === 'admin' && (
             <Link role="menuitem" className="app-menuitem" to="/admin/ai" onClick={() => setOpen(false)}>
               <IconSparkles /> AI settings
+            </Link>
+          )}
+          {user.role === 'admin' && (
+            <Link role="menuitem" className="app-menuitem" to="/admin/api" onClick={() => setOpen(false)}>
+              <IconCode /> API access
             </Link>
           )}
           {user.role === 'superadmin' && (

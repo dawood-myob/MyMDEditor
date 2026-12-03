@@ -43,6 +43,14 @@ export interface Config {
     timeoutSeconds: number;
     allowPrivateEndpoints: boolean;
   };
+  api: {
+    tokenIdleMinutes: number;
+    tokenMaxHours: number;
+    rateLimitPerMin: number;
+    maxClientsPerCompany: number;
+    auditRetentionDays: number;
+    publicUrl: string | null;
+  };
 }
 
 const serverRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -106,6 +114,14 @@ export function loadConfig(env: Env = process.env): Config {
       maxOutputTokens: num(env.AI_MAX_OUTPUT_TOKENS, 4096, 16),
       timeoutSeconds: num(env.AI_TIMEOUT_SECONDS, 120, 5),
       allowPrivateEndpoints: bool(env.AI_ALLOW_PRIVATE_ENDPOINTS, false),
+    },
+    api: {
+      tokenIdleMinutes: num(env.API_TOKEN_IDLE_MINUTES, 30, 1),
+      tokenMaxHours: num(env.API_TOKEN_MAX_HOURS, 8, 1),
+      rateLimitPerMin: num(env.API_RATE_LIMIT_PER_MIN, 600, 1),
+      maxClientsPerCompany: num(env.API_MAX_CLIENTS_PER_COMPANY, 50, 1),
+      auditRetentionDays: num(env.API_AUDIT_RETENTION_DAYS, 90, 1),
+      publicUrl: (env.PUBLIC_URL || '').trim().replace(/\/+$/, '') || null,
     },
   };
 }

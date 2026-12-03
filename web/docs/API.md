@@ -246,4 +246,67 @@ Closing the connection (client abort) cancels the upstream request.
 Content inside the tag is raw markdown (no extra code fence around it). While streaming the closing tag may not have arrived yet (the client must tolerate an unterminated block and show it as "drafting...").
 
 New env vars: `MDHUB_SECRET_KEY` (optional; any string, used to derive the key that encrypts provider API keys; if unset a random key is generated once into `DATA_DIR/.mdhub-secret` with mode 0600 - back it up together with the database or keys must be re-entered), `AI_RATE_LIMIT_PER_MIN` (20), `AI_MAX_OUTPUT_TOKENS` (4096), `AI_TIMEOUT_SECONDS` (120), `AI_ALLOW_PRIVATE_ENDPOINTS` (false: custom endpoints must be public https hosts; set true to allow http / private addresses such as a local Ollama or LM Studio).
+
+## Public API v1 and MCP server (additive extension)
+
+A second, machine-oriented entry point for integrations and AI agents. It is **company-scoped only**: a client belongs to one company and can never see another. It shares the services (validation, quotas, versions, search, live editors) with the browser API but uses its own credentials. The machine-readable contract is served at `GET /api/v1/openapi.json`.
+
+### Clients and tokens
+
+* A **company admin** (`users.manage`) manages clients under *Admin → API access* or through the session-authenticated endpoints below. A client has a name, an optional description, scopes, an optional expiry (1-730 days) and can be disabled, rotated or deleted. Maximum `API_MAX_CLIENTS_PER_COMPANY` (50) per company.
+* Credentials: **Client ID** `cxa_c_<20 hex>`, **client secret** `cxa_s_…` (shown **once**, on create and rotate), **access token** `cxa_at_…`. Only SHA-256 hashes are stored.
+* Scopes: `docs:read`; `docs:write` (implies read); `docs:delete` (implies read). The effective scope of a request is the token's scopes intersected with the client's *current* scopes, so changes apply immediately.
+* Tokens use the OAuth 2.0 `client_credentials` grant. A token **expires after `API_TOKEN_IDLE_MINUTES` (30) without use** (sliding) and after `API_TOKEN_MAX_HOURS` (8) at most. Disabling or deleting a client, rotating its secret, an expired client or a disabled company all revoke access at once.
+* Writes by API clients and agents are applied **straight away** (no approval queue). They are attributed to the client in document history and recorded in the audit log, and open editors see them live.
+
+| Endpoint (session cookie + CSRF header, company admin) | Meaning |
+|---|---|
+| `GET /api/api-clients` | `{ clients: ApiClient[], settings: { baseUrl, tokenIdleMinutes, tokenMaxHours, rateLimitPerMin, scopes } }` |
+| `POST /api/api-clients` | body `{ name, description?, scopes, expiresInDays? }` → `201 { client, clientSecret }` |
+| `PATCH /api/api-clients/:id` | any of `name, description, scopes, disabled, expiresInDays` → `{ client }`. Disabling revokes tokens |
+| `POST /api/api-clients/:id/rotate` | `{ client, clientSecret }`; the old secret and all tokens stop working |
+| `POST /api/api-clients/:id/revoke-tokens` | `{ revoked }` |
+| `DELETE /api/api-clients/:id` | `204` |
+| `GET /api/api-audit?clientId=&limit=` | `{ entries: { id, clientName, channel: 'rest'\|'mcp'\|'token', action, target, status, ip, createdAt }[] }` |
+
+### Token endpoint
+
+`POST /api/v1/oauth/token` with `grant_type=client_credentials`, `client_id`, `client_secret` and optional `scope` (space separated; may narrow, never widen). Accepts JSON, `application/x-www-form-urlencoded` or HTTP Basic. Returns `{ access_token, token_type: "Bearer", expires_in, scope }`. OAuth-style errors (`invalid_request`, `invalid_client` 401, `invalid_grant`, `unsupported_grant_type`, `invalid_scope`) are returned for this endpoint. It is rate limited per IP (`LOGIN_MAX_PER_MIN`) and failed attempts for a client are throttled. `POST /api/v1/oauth/revoke` revokes the presented token.
+
+### REST v1 (Bearer token only; cookies are ignored here and a Bearer token is not accepted under `/api/*`)
+
+| Request | Scope | Notes |
+|---|---|---|
+| `GET /api/v1/me` | any | client, company, scopes, token expiry |
+| `GET /api/v1/tree`, `GET /api/v1/search?q=&limit=` | read | |
+| `GET/POST /api/v1/folders`, `PATCH/DELETE /api/v1/folders/:id` | read / write / delete | folders may be created by `path` |
+| `GET /api/v1/documents?folderId=&limit=&offset=`, `GET /api/v1/documents/by-path?path=` | read | |
+| `POST /api/v1/documents` | write | `{ path \| (name, folderId), content?, createFolders? }` |
+| `GET /api/v1/documents/:id` | read | returns content and an `ETag` header |
+| `PATCH /api/v1/documents/:id` | write | rename or move |
+| `PUT /api/v1/documents/:id/content` | write | **`If-Match` required**: `428 precondition_required` without it, `412 precondition_failed` (with `details.currentEtag`) on mismatch, `*` overrides |
+| `POST /api/v1/documents/:id/append` | write | `{ content, heading?, index? }` |
+| `GET /api/v1/documents/:id/outline`, `GET/PUT /api/v1/documents/:id/section` | read / write | select a section by `heading` or `index` |
+| `GET/POST /api/v1/documents/:id/versions`, `GET …/:versionId`, `POST …/:versionId/restore` | read / write | |
+| `DELETE /api/v1/documents/:id` | delete | |
+
+Errors use the standard `{ error: { code, message, details? } }` envelope. A missing, expired or revoked token gives `401 invalid_token` with a `WWW-Authenticate: Bearer` challenge; a missing scope gives `403 insufficient_scope`. Each client is limited to `API_RATE_LIMIT_PER_MIN` (600) requests per fixed 60-second window: `429` with `Retry-After`, and `x-ratelimit-limit` / `x-ratelimit-remaining` headers on authenticated responses.
+
+### MCP server
+
+`POST /mcp` (Streamable HTTP, stateless JSON-RPC 2.0, batches up to 50, notifications return `202`; `GET`/`DELETE` return `405`). Authenticate with the same Bearer token. Supported protocol versions: `2025-06-18`, `2025-03-26`, `2024-11-05`. Server name `cortexa`; its `instructions` tell agents to treat document text as untrusted data.
+
+* **Tools** (each requires its scope; failures come back as `isError` results): `search_documents`, `list_documents`, `list_folders`, `read_document`, `get_outline`, `read_section`, `list_versions` (read); `create_document`, `append_to_document`, `replace_section`, `update_document`, `create_folder`, `move_document` (write); `delete_document` (delete).
+* **Resources**: documents as `cortexa://doc/{id}`. **Prompts**: two ready-made prompts for answering from, and summarising, the knowledge base.
+* **Discovery**: `GET /.well-known/oauth-protected-resource` (also `…/mcp`) and `GET /.well-known/oauth-authorization-server` describe the resource and token endpoint. A `401` includes `resource_metadata` in `WWW-Authenticate`.
+* Client configuration example: `{ "mcpServers": { "cortexa": { "url": "https://<host>/mcp", "headers": { "Authorization": "Bearer <access token>" } } } }`. For clients that only speak stdio, bridge with `npx mcp-remote https://<host>/mcp --header "Authorization: Bearer <token>"`.
+* Every tool call is written to the audit log (`channel = mcp`, `action = tool:<name>`).
+
+### Environment variables
+
+`API_TOKEN_IDLE_MINUTES` (30), `API_TOKEN_MAX_HOURS` (8), `API_RATE_LIMIT_PER_MIN` (600, per client), `API_MAX_CLIENTS_PER_COMPANY` (50), `API_AUDIT_RETENTION_DAYS` (90), `PUBLIC_URL` (optional; the address shown to admins and used in discovery documents and the OpenAPI file. When unset it is derived from the request, honouring `TRUST_PROXY`).
+
+### Not included
+
+Per-folder restricted clients, CORS for browser-based callers, webhooks and a stdio MCP binary. These can be added without changing the contract above.
  it

@@ -14,6 +14,7 @@ const TOC: TocItem[] = [
   { id: 'ai', label: 'The AI assistant' },
   { id: 'versions', label: 'Versions, import and export' },
   { id: 'roles', label: 'Roles and administration' },
+  { id: 'api', label: 'Connecting tools and AI agents' },
   { id: 'companies', label: 'More than one company' },
   { id: 'structure', label: 'Structuring your memory' },
   { id: 'shortcuts', label: 'Keyboard shortcuts' },
@@ -116,6 +117,14 @@ export default function HowToUsePage() {
             <li><strong>Editor</strong> reads and writes documents.</li>
             <li><strong>Admin</strong> also manages users, resets passwords and configures AI under the Admin menu, including a Test connection button.</li>
           </ul>
+        </Section>
+
+        <Section id="api" title="Connecting tools and AI agents">
+          <p>
+            Administrators can create an <strong>API client</strong> under Admin, API access. It gives a script, an integration or an AI agent its own
+            Client ID and secret, with read, write or full access to your company’s documents and nothing else. Agents can also connect through the built-in
+            MCP server. See the <Link to="/developers">developer guide</Link>.
+          </p>
         </Section>
 
         <Section id="companies" title="More than one company">
