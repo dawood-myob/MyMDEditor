@@ -1,0 +1,25 @@
+web/client/src/styles/app.css
+  s_770423f4cdbdc8::t_47977eb32afde3 157-158,216-226,246
+web/client/src/styles/base.css
+  s_770423f4cdbdc8::t_a62dc20a8ecb1a 38-43
+web/client/src/styles/site.css
+  s_770423f4cdbdc8::t_e57ec7b4426f8c 206-207,259,285-290
+web/client/src/styles/workspace.css
+  s_770423f4cdbdc8::t_1a2254fc46665f 484-489,493-496
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "502359a7b890bc3cc835d3c5410fe3ca7d30d6e9",
+  "prompts": {},
+  "sessions": {
+    "s_770423f4cdbdc8": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "73852988-6f19-4a2c-bde3-1b6fadde1025",
+        "model": "unknown"
+      },
+      "human_author": "Dawood Ali <dawood.ali@example.com>"
+    }
+  }
+}
