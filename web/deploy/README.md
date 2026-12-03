@@ -1,4 +1,4 @@
-# MDHub CI/CD (md.afterclass.fyi)
+# Cortexa (MDHub) CI/CD (cortexa.appitome.au)
 
 ```
  git push main ──► GitHub Actions "MDHub CI"            Home PC (Docker Desktop)

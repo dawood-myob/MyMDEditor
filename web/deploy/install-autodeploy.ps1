@@ -75,7 +75,7 @@ if (-not $NoTask) {
     $settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 30) `
                   -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
     $principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive -RunLevel Limited
-    Register-ScheduledTask -TaskName 'MDHub AutoDeploy' -Description 'Deploys dawood-myob/MyMDEditor main to md.afterclass.fyi after CI passes. See web/deploy/README.md' `
+    Register-ScheduledTask -TaskName 'MDHub AutoDeploy' -Description 'Deploys dawood-myob/MyMDEditor main to cortexa.appitome.au after CI passes. See web/deploy/README.md' `
         -Action $action -Trigger @($every, $logon) -Settings $settings -Principal $principal -Force | Out-Null
     Write-Host "Scheduled task 'MDHub AutoDeploy' registered (every $IntervalMinutes min + at logon)."
 }

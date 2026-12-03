@@ -1,6 +1,6 @@
 # MDHub CI - runs on every push to main and every PR into main.
 # The home deploy agent (web/deploy/mdhub-autodeploy.ps1) only deploys a commit
-# to md.afterclass.fyi after this workflow has finished with "success" for it.
+# to cortexa.appitome.au after this workflow has finished with "success" for it.
 name: MDHub CI
 
 on:
