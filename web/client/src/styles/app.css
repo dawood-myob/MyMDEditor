@@ -228,6 +228,8 @@
 .api-client__desc { font-size: 12px; }
 .api-client__id { font-size: 12px; width: fit-content; max-width: 100%; overflow-wrap: anywhere; padding: 1px 6px; border-radius: 4px; background: var(--accent-soft); }
 .api-quickstart { margin-top: 16px; }
+.api-pack { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 16px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.api-pack__text { margin: 4px 0 0; max-width: 62ch; font-size: 13px; }
 .api-quickstart__body { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
 .api-audit { margin-top: 24px; }
 .api-code { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden; }

@@ -11,10 +11,12 @@ import {
   type ClientWithSecret,
 } from '../app/apiAccess';
 import { describeError } from '../app/errors';
+import { developerPack, downloadText } from '../app/developerPack';
+import { useAuth } from '../app/auth';
 import { Badge } from '../app/ui/Badge';
 import { ConfirmDialog } from '../app/ui/ConfirmDialog';
 import { EmptyState } from '../app/ui/EmptyState';
-import { IconAlert, IconCheck, IconCopy, IconInfo, IconKey, IconPlus, IconPower, IconRefresh, IconTrash } from '../app/ui/icons';
+import { IconAlert, IconCheck, IconCopy, IconDownload, IconInfo, IconKey, IconPlus, IconPower, IconRefresh, IconTrash } from '../app/ui/icons';
 import { Modal } from '../app/ui/Modal';
 import { SkeletonRows } from '../app/ui/Skeleton';
 import { Spinner } from '../app/ui/Spinner';
@@ -73,6 +75,7 @@ function CodeBlock({ title, code }: { title: string; code: string }) {
 
 export function ApiAccessManager() {
   const toast = useToast();
+  const { user } = useAuth();
   const [clients, setClients] = useState<ApiClient[] | null>(null);
   const [settings, setSettings] = useState<ApiSettings | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -266,6 +269,32 @@ export function ApiAccessManager() {
             </tbody>
           </table>
         </div>
+      )}
+
+      {settings && (
+        <section className="api-pack" aria-labelledby="api-pack-heading">
+          <div>
+            <h2 id="api-pack-heading" className="app-section-title">
+              Developer pack
+            </h2>
+            <p className="muted api-pack__text">
+              A ready-to-share guide for your developers and AI agents, with your address filled in: token flow, endpoints, access levels, safe writes and MCP
+              setup. It never contains any secret.
+            </p>
+          </div>
+          <div className="app-toolbar__actions">
+            <button
+              className="btn btn-primary"
+              onClick={() => {
+                downloadText('cortexa-developer-pack.md', developerPack(user?.companyName ?? 'your company', settings));
+                toast.success('Developer pack downloaded.');
+              }}
+            >
+              <IconDownload size={14} /> Download (.md)
+            </button>
+            <CopyButton text={developerPack(user?.companyName ?? 'your company', settings)} label="Copy as Markdown" />
+          </div>
+        </section>
       )}
 
       {settings && (

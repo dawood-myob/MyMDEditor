@@ -309,6 +309,32 @@ describe('AdminApiPage', () => {
     expect(screen.queryByText('tool:search_documents')).toBeNull();
   });
 
+  it('downloads a developer pack with this company\'s address and no secrets', async () => {
+    installFetch(routes(makeUser('admin'), [client()]));
+    let saved: Blob | null = null;
+    const create = vi.fn((b: Blob) => {
+      saved = b;
+      return 'blob:pack';
+    });
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: create, revokeObjectURL: vi.fn() }));
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    renderWithProviders(<App />, { route: '/admin/api' });
+    await screen.findByTestId('api-client-Support bot');
+    fireEvent.click(screen.getByRole('button', { name: /Download \(\.md\)/ }));
+
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(click).toHaveBeenCalled();
+    const text = await (saved as unknown as Blob).text();
+    expect(text).toContain('# Cortexa developer pack');
+    expect(text).toContain('https://cortexa.example.com/mcp');
+    expect(text).toContain('https://cortexa.example.com/api/v1/oauth/token');
+    expect(text).toContain('30 minutes without use');
+    expect(text).toContain('If-Match');
+    expect(text).not.toMatch(/cxa_s_[0-9a-f]{6}/);
+    click.mockRestore();
+  });
+
   it('offers copy-paste connection examples using the configured address', async () => {
     installFetch(routes(makeUser('admin'), [client()]));
     renderWithProviders(<App />, { route: '/admin/api' });
