@@ -203,7 +203,8 @@ html[data-theme='light'] .t-k { color: #0b6f66; }
 .site-toc a { display: block; padding: 5px 12px; color: var(--muted); text-decoration: none; margin-left: -2px; border-left: 2px solid transparent; }
 .site-toc a:hover { color: var(--accent); border-left-color: var(--accent); }
 
-.site-prose { max-width: 760px; }
+.site-prose { max-width: 760px; min-width: 0; overflow-wrap: anywhere; }
+.site-prose pre, .site-prose code, .site-prose kbd { overflow-wrap: normal; }
 .site-prose h2 { font-size: 26px; line-height: 1.25; margin: 0 0 12px; letter-spacing: -0.01em; }
 .site-prose__section { padding: 8px 0 28px; scroll-margin-top: 84px; }
 .site-prose__section + .site-prose__section { border-top: 1px solid var(--border); padding-top: 32px; }
@@ -255,7 +256,7 @@ html[data-theme='light'] .t-k { color: #0b6f66; }
   .cx-model__arrow span { width: 2px; height: 100%; background: repeating-linear-gradient(180deg, var(--accent) 0 6px, transparent 6px 12px); }
   .cx-model__arrow span::after { right: auto; left: -4px; top: auto; bottom: -2px; border: 5px solid transparent; border-top: 8px solid var(--accent); border-left-color: transparent; }
   .site-footer__inner { grid-template-columns: 1fr 1fr; }
-  .site-doc { grid-template-columns: 1fr; gap: 16px; }
+  .site-doc { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .site-toc { position: static; max-height: none; }
   .site-toc ol { display: flex; flex-wrap: wrap; gap: 4px 8px; border: 0; }
   .site-toc a { border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px; margin: 0; background: var(--surface); }
@@ -281,6 +282,12 @@ html[data-theme='light'] .t-k { color: #0b6f66; }
   .cx-mock__preview { display: none; }
   .cx-model { padding: 18px; }
   .site-footer__inner { grid-template-columns: 1fr; }
+  .site-footer nav { gap: 0; }
+  .site-footer nav a, .site-footer__social { display: inline-flex; align-items: center; min-height: 44px; }
+  .site-header__brand { min-height: 44px; align-items: center; }
+  .site-prose h2 { font-size: 22px; }
+  .site-prose table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .site-prose pre { padding: 12px; font-size: 13px; }
   .cx-request__card, .cx-request__side { padding: 20px; }
   .cx-request__actions .btn { flex: 1 1 100%; }
   .site-cta__actions { width: 100%; }

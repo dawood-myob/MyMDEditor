@@ -35,6 +35,12 @@ a { color: var(--link); }
 .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
 .field > label { font-size: 12px; font-weight: 600; color: var(--muted); }
 
+@media (max-width: 760px), (pointer: coarse) {
+  .btn { min-height: 40px; height: auto; }
+  .btn-icon { width: 40px; flex: none; }
+  .input { height: 40px; font-size: 16px; }
+}
+
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); }
 .error-text { color: var(--danger); font-size: 13px; }
 .muted { color: var(--muted); }

@@ -481,8 +481,17 @@ button.ws-outline-twisty:hover { background: var(--surface-hover); color: var(--
 @media (max-width: 899px) {
   .ws-header { gap: 6px; padding: 0 6px; }
   .ws-company, .ws-breadcrumb, .ws-search-kbd, .ws-menubtn-label, .ws-brand-name { display: none; }
-  .ws-search { flex: 1 1 auto; }
+  .ws-search { flex: 1 1 auto; min-width: 0; height: 36px; }
+  .ws-search-input { font-size: 16px; }
+  .ws-header [data-testid='menu-view'], .ws-header .ws-aibtn, .ws-header [data-testid='help-button'] { display: none; }
+  .ws-header .ws-menubtn, .ws-header .ws-iconbtn { width: 36px; height: 36px; padding: 0; justify-content: center; }
+  .ws-iconbtn { width: 36px; height: 36px; }
+  .ws-mobile-tab { min-height: 48px; justify-content: center; }
   .mdhub-preview { padding: 16px 16px 60px; }
+}
+
+@media (max-width: 520px) {
+  .ws-header [data-testid='guide-link'] { display: none; }
 }
 
 @media (max-width: 1100px) {
