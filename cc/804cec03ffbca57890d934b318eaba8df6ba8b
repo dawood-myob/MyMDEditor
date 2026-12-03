@@ -1,0 +1,91 @@
+web/.env.example
+  s_770423f4cdbdc8::t_db7c6815025e45 27-38
+web/README.md
+  s_770423f4cdbdc8::t_1dd296fd104a6a 41,108-130
+web/client/src/App.tsx
+  s_770423f4cdbdc8::t_47f27b00f9b77a 16-17,64-73,77
+web/client/src/app/AdminTabs.tsx
+  s_770423f4cdbdc8::t_ee9da0390b0499 2,14-16
+web/client/src/app/UserMenu.tsx
+  s_770423f4cdbdc8::t_299b3c3223560f 10,237-241
+web/client/src/app/apiAccess.ts
+  s_770423f4cdbdc8::t_e2a33eb5b89891 1-95
+web/client/src/app/ui/Modal.tsx
+  s_770423f4cdbdc8::t_c7a234196f19d3 118,132,134
+web/client/src/app/ui/icons.tsx
+  s_770423f4cdbdc8::t_939ccc7f4527bc 35
+web/client/src/pages/AdminApiPage.tsx
+  s_770423f4cdbdc8::t_c09a79bf0d4650 1-32
+web/client/src/pages/ApiAccessManager.tsx
+  s_770423f4cdbdc8::t_57989232ff8d5d 1-691
+web/client/src/pages/__tests__/AdminApiPage.test.tsx
+  s_770423f4cdbdc8::t_7fc553032c9bcf 1-320
+web/client/src/site/DevelopersPage.tsx
+  s_770423f4cdbdc8::t_c1c3f77c2b3adc 1-165
+web/client/src/site/HowToUsePage.tsx
+  s_770423f4cdbdc8::t_8f5e7449a25da5 17,122-129
+web/client/src/site/SiteLayout.tsx
+  s_770423f4cdbdc8::t_8bc808ca6b7134 85,141
+web/client/src/site/__tests__/site.test.tsx
+  s_770423f4cdbdc8::t_11aed045c102f7 73,93-106
+web/client/src/styles/app.css
+  s_770423f4cdbdc8::t_ee1aecbd00a891 80,109-111,224-250
+web/client/src/styles/tokens.css
+  s_770423f4cdbdc8::t_a7ac3e71274015 23,25,57,59
+web/docker-compose.yml
+  s_770423f4cdbdc8::t_d3d94e5f0d2647 34-40
+web/docs/API.md
+  s_770423f4cdbdc8::t_fb23cdaa9c7507 249-311
+web/server/src/app.ts
+  s_770423f4cdbdc8::t_87d3992f98a1f6 44-48,95-97,127-132,150-155,196-198,234
+web/server/src/auth/guard.ts
+  s_770423f4cdbdc8::t_b53ab1d8b7024a 35-36
+web/server/src/config.ts
+  s_770423f4cdbdc8::t_01b0c49f7f87ce 46-53,118-125
+web/server/src/db/migrations.ts
+  s_770423f4cdbdc8::t_7121dfa024aac0 162-212
+web/server/src/lib/errors.ts
+  s_770423f4cdbdc8::t_aeed0983471928 27-29
+web/server/src/modules/api/base.ts
+  s_770423f4cdbdc8::t_a0d5c16cd3217e 1-8
+web/server/src/modules/api/bearer.ts
+  s_770423f4cdbdc8::t_4e534443f64f71 1-46
+web/server/src/modules/api/clients.ts
+  s_770423f4cdbdc8::t_0566c108183630 1-418
+web/server/src/modules/api/mcp.ts
+  s_770423f4cdbdc8::t_2ea15a55996c14 1-400
+web/server/src/modules/api/openapi.ts
+  s_770423f4cdbdc8::t_e1eb921b590994 1-183
+web/server/src/modules/api/routes.ts
+  s_770423f4cdbdc8::t_19336ef8af9ade 1-88
+web/server/src/modules/api/scopes.ts
+  s_770423f4cdbdc8::t_f368ab5d096e5b 1-33
+web/server/src/modules/api/sections.ts
+  s_770423f4cdbdc8::t_a205bf30d0e2db 1-103
+web/server/src/modules/api/v1.ts
+  s_770423f4cdbdc8::t_237b7c0216f51d 1-259
+web/server/src/modules/api/workspace.ts
+  s_770423f4cdbdc8::t_ccd862461a9466 1-222
+web/server/test/api.test.ts
+  s_770423f4cdbdc8::t_24c436b2b20339 1-744
+web/server/test/realtime.test.ts
+  s_770423f4cdbdc8::t_c72f53fd6837ee 124-158
+web/server/test/sections.test.ts
+  s_770423f4cdbdc8::t_f3826dccc58513 1-56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cc804cec03ffbca57890d934b318eaba8df6ba8b",
+  "prompts": {},
+  "sessions": {
+    "s_770423f4cdbdc8": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "73852988-6f19-4a2c-bde3-1b6fadde1025",
+        "model": "unknown"
+      },
+      "human_author": "Dawood Ali <dawood.ali@example.com>"
+    }
+  }
+}
