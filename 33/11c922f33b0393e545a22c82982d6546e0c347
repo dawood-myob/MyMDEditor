@@ -1,0 +1,31 @@
+web/client/src/App.tsx
+  s_3ef8d2347b795f::t_cd7bef32fd4b00 24,75
+web/client/src/site/DevelopersPage.tsx
+  s_3ef8d2347b795f::t_6a1ff573451994 84,90-100,118,127,129-138
+web/client/src/site/HowToUsePage.tsx
+  s_3ef8d2347b795f::t_7195a8b0d282ec 76,85,146-155
+web/client/src/site/LandingPage.tsx
+  s_3ef8d2347b795f::t_648801a9743770 2-3,58-59,74-85,222-231
+web/client/src/site/SiteLayout.tsx
+  s_3ef8d2347b795f::t_f8833db803ea3e 82-83,138-139
+web/client/src/site/__tests__/site.test.tsx
+  s_3ef8d2347b795f::t_5b947adfd27b6f 69-131
+web/client/src/styles/site.css
+  s_3ef8d2347b795f::t_3309348057914b 218-219
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3311c922f33b0393e545a22c82982d6546e0c347",
+  "prompts": {},
+  "sessions": {
+    "s_3ef8d2347b795f": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "a3bb49db-a0f6-4735-bc9f-d55c3ac5a115",
+        "model": "unknown"
+      },
+      "human_author": "Dawood Ali <dawood.ali@example.com>"
+    }
+  }
+}
