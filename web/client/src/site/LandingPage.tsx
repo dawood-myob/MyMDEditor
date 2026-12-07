@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom';
+import { useAuth } from '../app/auth';
+import { homeFor } from '../app/nav';
 import { BRAND } from '../brand';
 import { HeroGraphic, MemoryModel, StepsFlow, WorkspaceMock } from './graphics';
 import {
@@ -53,6 +55,8 @@ const TRUST = [
 ] as const;
 
 export default function LandingPage() {
+  const { user } = useAuth();
+  const workspaceLink = user ? homeFor(user) : null;
   return (
     <SiteLayout>
       <section className="cx-hero">
@@ -67,10 +71,18 @@ export default function LandingPage() {
               as diagrams and keep every decision in one structured, searchable brain that humans and AI agents can both trust.
             </p>
             <div className="cx-hero__cta">
-              <Link className="btn btn-primary btn-lg" to="/request-access">
-                Request access <IconArrowRight size={18} />
-              </Link>
-              <Link className="btn btn-lg" to="/login">Sign in</Link>
+              {workspaceLink ? (
+                <Link className="btn btn-primary btn-lg" to={workspaceLink}>
+                  Open workspace <IconArrowRight size={18} />
+                </Link>
+              ) : (
+                <>
+                  <Link className="btn btn-primary btn-lg" to="/request-access">
+                    Request access <IconArrowRight size={18} />
+                  </Link>
+                  <Link className="btn btn-lg" to="/login">Sign in</Link>
+                </>
+              )}
             </div>
             <ul className="cx-hero__proof" aria-label="Highlights">
               <li><IconTick size={16} /> Invitation-only workspaces</li>
@@ -207,10 +219,16 @@ export default function LandingPage() {
             <p>{BRAND.name} is invitation-only. Send a short message on LinkedIn and you'll get a workspace for your team.</p>
           </div>
           <div className="site-cta__actions">
-            <Link className="btn btn-lg site-cta__primary" to="/request-access">
-              <IconLinkedIn size={18} /> Request access
-            </Link>
-            <Link className="btn btn-lg site-cta__ghost" to="/login">Sign in</Link>
+            {workspaceLink ? (
+              <Link className="btn btn-lg site-cta__primary" to={workspaceLink}>Open workspace</Link>
+            ) : (
+              <>
+                <Link className="btn btn-lg site-cta__primary" to="/request-access">
+                  <IconLinkedIn size={18} /> Request access
+                </Link>
+                <Link className="btn btn-lg site-cta__ghost" to="/login">Sign in</Link>
+              </>
+            )}
           </div>
         </div>
       </section>

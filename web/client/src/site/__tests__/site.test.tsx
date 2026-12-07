@@ -66,6 +66,69 @@ describe('public home page', () => {
   });
 });
 
+describe('home page sections (How it works / Features)', () => {
+  let scrolled: string[];
+  beforeEach(() => {
+    scrolled = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this.id);
+    };
+  });
+
+  it.each([
+    ['How it works', '/home#how', 'how'],
+    ['Features', '/home#features', 'features'],
+  ])('%s opens the home page section for a signed-in user on another page', async (name, href, id) => {
+    installFetch(signedIn());
+    renderWithProviders(<App />, { route: '/how-to-use' });
+    await screen.findByRole('heading', { level: 1, name: /quick tour/i });
+    const link = screen.getAllByRole('link', { name }).find((a) => a.closest('header'))!;
+    expect(link).toHaveAttribute('href', href);
+    fireEvent.click(link);
+    expect(await screen.findByRole('heading', { level: 1, name: /living memory/i })).toBeInTheDocument();
+    expect(screen.queryByText('Workspace stub')).not.toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent('/home');
+    await waitFor(() => expect(scrolled).toContain(id));
+  });
+
+  it('works the same for a signed-out visitor', async () => {
+    installFetch(signedOut());
+    renderWithProviders(<App />, { route: '/developers' });
+    await screen.findByRole('heading', { level: 1, name: /build on/i });
+    fireEvent.click(screen.getAllByRole('link', { name: 'Features' }).find((a) => a.closest('header'))!);
+    expect(await screen.findByRole('heading', { level: 1, name: /living memory/i })).toBeInTheDocument();
+    await waitFor(() => expect(scrolled).toContain('features'));
+  });
+
+  it('keeps the landing sections reachable from the footer as well', async () => {
+    installFetch(signedIn());
+    renderWithProviders(<App />, { route: '/about' });
+    await screen.findByRole('heading', { level: 1, name: /brain that remembers/i });
+    const footer = screen.getByRole('contentinfo');
+    expect(footer.querySelector('a[href="/home#how"]')).not.toBeNull();
+    expect(footer.querySelector('a[href="/home#features"]')).not.toBeNull();
+  });
+
+  it('shows the home page at /home to signed-in users, with a way into the workspace', async () => {
+    installFetch(signedIn());
+    renderWithProviders(<App />, { route: '/home' });
+    expect(await screen.findByRole('heading', { level: 1, name: /living memory/i })).toBeInTheDocument();
+    expect(screen.queryByText('Workspace stub')).not.toBeInTheDocument();
+    expect(document.getElementById('how')).not.toBeNull();
+    expect(document.getElementById('features')).not.toBeNull();
+    expect(screen.getAllByRole('link', { name: /Open workspace/ }).length).toBeGreaterThan(1);
+    expect(screen.queryByRole('link', { name: 'Sign in' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the sign-up buttons for signed-out visitors at /home', async () => {
+    installFetch(signedOut());
+    renderWithProviders(<App />, { route: '/home' });
+    await screen.findByRole('heading', { level: 1, name: /living memory/i });
+    expect(screen.getAllByRole('link', { name: 'Sign in' }).length).toBeGreaterThan(1);
+    expect(screen.queryByRole('link', { name: /Open workspace/ })).not.toBeInTheDocument();
+  });
+});
+
 describe('public pages', () => {
   it.each([
     ['/about', /brain that remembers/i],

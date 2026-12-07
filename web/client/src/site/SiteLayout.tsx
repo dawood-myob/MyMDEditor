@@ -79,8 +79,8 @@ export function SiteLayout({ title, description = BRAND.description, children }:
           </Link>
 
           <nav id="site-nav" className={`site-nav${open ? ' is-open' : ''}`} aria-label="Main">
-            <Link to="/#how">How it works</Link>
-            <Link to="/#features">Features</Link>
+            <Link to="/home#how">How it works</Link>
+            <Link to="/home#features">Features</Link>
             <NavLink to="/how-to-use" className={navClass}>How to use</NavLink>
             <NavLink to="/developers" className={navClass}>Developers</NavLink>
             <NavLink to="/about" className={navClass}>About</NavLink>
@@ -135,8 +135,8 @@ export function SiteLayout({ title, description = BRAND.description, children }:
           </div>
           <nav aria-label="Product">
             <h2>Product</h2>
-            <Link to="/#how">How it works</Link>
-            <Link to="/#features">Features</Link>
+            <Link to="/home#how">How it works</Link>
+            <Link to="/home#features">Features</Link>
             <Link to="/how-to-use">How to use</Link>
             <Link to="/developers">Developers (API and MCP)</Link>
           </nav>

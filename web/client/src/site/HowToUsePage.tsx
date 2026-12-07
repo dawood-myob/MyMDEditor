@@ -73,7 +73,7 @@ export default function HowToUsePage() {
 
         <Section id="writing" title="Writing in Markdown">
           <p>Use the toolbar or type Markdown directly. A few essentials:</p>
-          <pre><code>{'# Heading\n**bold**  *italic*  `code`\n- list item\n- [ ] task\n[link text](https://example.com)\n| Name | Role |\n| ---- | ---- |'}</code></pre>
+          <pre tabIndex={0}><code>{'# Heading\n**bold**  *italic*  `code`\n- list item\n- [ ] task\n[link text](https://example.com)\n| Name | Role |\n| ---- | ---- |'}</code></pre>
           <p>Link to another document with Ctrl+K, and find text with Ctrl+F.</p>
         </Section>
 
@@ -82,7 +82,7 @@ export default function HowToUsePage() {
             Turn ideas into pictures with a <code>mermaid</code> code block. The diagram is drawn in the preview and stays as editable text
             in your document, so it is versioned and searchable like the rest of it.
           </p>
-          <pre><code>{DIAGRAM}</code></pre>
+          <pre tabIndex={0}><code>{DIAGRAM}</code></pre>
           <p>Flowcharts, sequence diagrams, mind maps, timelines and more are supported. You can also ask the AI assistant to draw one for you.</p>
         </Section>
 
@@ -143,14 +143,16 @@ export default function HowToUsePage() {
 
         <Section id="shortcuts" title="Keyboard shortcuts">
           <p>On a Mac use Cmd instead of Ctrl. The full list is in the workspace under the keyboard icon.</p>
-          <table>
-            <thead><tr><th scope="col">Shortcut</th><th scope="col">Action</th></tr></thead>
-            <tbody>
-              {SHORTCUTS.map(([k, v]) => (
-                <tr key={k}><td><kbd>{k}</kbd></td><td>{v}</td></tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="site-scroll" role="region" tabIndex={0} aria-label="Keyboard shortcuts table">
+            <table>
+              <thead><tr><th scope="col">Shortcut</th><th scope="col">Action</th></tr></thead>
+              <tbody>
+                {SHORTCUTS.map(([k, v]) => (
+                  <tr key={k}><td><kbd>{k}</kbd></td><td>{v}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </Section>
 
         <Section id="faq" title="Questions">

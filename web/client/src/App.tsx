@@ -21,7 +21,7 @@ const TermsPage = lazy(() => import('./site/ContentPages').then((m) => ({ defaul
 const HowToUsePage = lazy(() => import('./site/HowToUsePage'));
 const RequestAccessPage = lazy(() => import('./site/RequestAccessPage'));
 
-/** Signed-out visitors see the public home page; signed-in users go straight to their workspace. */
+/** Signed-out visitors see the public home page; signed-in users go straight to their workspace (the home page stays reachable at /home). */
 function HomeRoute({ workspace }: { workspace: ReactElement }) {
   const { user } = useAuth();
   if (user === undefined) {
@@ -72,6 +72,7 @@ export default function App() {
         }
       />
       <Route path="/" element={<HomeRoute workspace={workspace} />} />
+      <Route path="/home" element={<LandingPage />} />
       <Route path="/about" element={publicPage(<AboutPage />)} />
       <Route path="/how-to-use" element={publicPage(<HowToUsePage />)} />
       <Route path="/developers" element={publicPage(<DevelopersPage />)} />

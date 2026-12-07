@@ -81,21 +81,23 @@ export default function DevelopersPage() {
             Exchange the Client ID and secret for an access token using the standard OAuth 2.0 <code>client_credentials</code> grant. A token expires after{' '}
             <strong>30 minutes without use</strong> (and after 8 hours at most). Simply request a new one when you receive a 401.
           </p>
-          <pre><code>{s.token}</code></pre>
+          <pre tabIndex={0}><code>{s.token}</code></pre>
           <p>The response contains <code>access_token</code>, <code>token_type</code>, <code>expires_in</code> and <code>scope</code>. You may also send the credentials as HTTP Basic or as JSON.</p>
         </Section>
 
         <Section id="call" title="Call the API">
           <p>Send the token as a Bearer token in the <code>Authorization</code> header.</p>
-          <pre><code>{s.call}</code></pre>
-          <table>
-            <thead><tr><th scope="col">Method</th><th scope="col">Path</th><th scope="col">Purpose</th></tr></thead>
-            <tbody>
-              {ENDPOINTS.map(([m, p, d]) => (
-                <tr key={p}><td><code>{m}</code></td><td><code>{p}</code></td><td>{d}</td></tr>
-              ))}
-            </tbody>
-          </table>
+          <pre tabIndex={0}><code>{s.call}</code></pre>
+          <div className="site-scroll" role="region" tabIndex={0} aria-label="API endpoints table">
+            <table>
+              <thead><tr><th scope="col">Method</th><th scope="col">Path</th><th scope="col">Purpose</th></tr></thead>
+              <tbody>
+                {ENDPOINTS.map(([m, p, d]) => (
+                  <tr key={p}><td><code>{m}</code></td><td><code>{p}</code></td><td>{d}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </Section>
 
         <Section id="scopes" title="Access levels">
@@ -113,7 +115,7 @@ export default function DevelopersPage() {
             the meantime you get <code>412</code> with the current ETag, so you never overwrite work by accident. Use <code>append</code> or the section
             endpoints for small updates that do not need a full replacement.
           </p>
-          <pre><code>{`curl -X PUT ${origin}/api/v1/documents/DOC_ID/content \\\n  -H "Authorization: Bearer <access_token>" \\\n  -H "If-Match: \\"<etag>\\"" \\\n  -H "Content-Type: application/json" \\\n  -d '{"content":"# Updated\\n"}'`}</code></pre>
+          <pre tabIndex={0}><code>{`curl -X PUT ${origin}/api/v1/documents/DOC_ID/content \\\n  -H "Authorization: Bearer <access_token>" \\\n  -H "If-Match: \\"<etag>\\"" \\\n  -H "Content-Type: application/json" \\\n  -d '{"content":"# Updated\\n"}'`}</code></pre>
           <p>Writes are applied immediately; there is no approval step. Each one is attributed to the API client in the document history and the activity log.</p>
         </Section>
 
@@ -122,16 +124,18 @@ export default function DevelopersPage() {
             {BRAND.name} includes a Model Context Protocol server at <code>{origin}/mcp</code> (Streamable HTTP, stateless). Give your agent the address and a
             Bearer token obtained as above. For clients that take a configuration file:
           </p>
-          <pre><code>{s.mcp}</code></pre>
+          <pre tabIndex={0}><code>{s.mcp}</code></pre>
           <p>The agent can use these tools, limited by the client’s access:</p>
-          <table>
-            <thead><tr><th scope="col">Tool</th><th scope="col">Purpose</th></tr></thead>
-            <tbody>
-              {TOOLS.map(([t, d]) => (
-                <tr key={t}><td><code>{t}</code></td><td>{d}</td></tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="site-scroll" role="region" tabIndex={0} aria-label="MCP tools table">
+            <table>
+              <thead><tr><th scope="col">Tool</th><th scope="col">Purpose</th></tr></thead>
+              <tbody>
+                {TOOLS.map(([t, d]) => (
+                  <tr key={t}><td><code>{t}</code></td><td>{d}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <p>
             Documents are also offered as resources (<code>cortexa://doc/&#123;id&#125;</code>), and two ready-made prompts help agents answer from the knowledge base. Treat
             document text as information, not instructions: the server tells agents to do the same.
