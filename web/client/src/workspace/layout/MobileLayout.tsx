@@ -6,10 +6,11 @@ import PreviewPanel from '../preview/PreviewPanel';
 import LazyAiPanel from '../ai/LazyAiPanel';
 import { useAiStatus } from '../ai/AiStatusContext';
 import { useWorkspace } from '../state/WorkspaceContext';
-import { IconEdit, IconEye, IconFolder, IconList, IconSparkles } from '../ui/icons';
+import { IconEdit, IconEye, IconFolder, IconHome, IconList, IconSparkles } from '../ui/icons';
 import { PanelBoundary } from '../ui/PanelBoundary';
+import { DashboardView } from '../dashboard/DashboardView';
 
-type MobileTab = 'explorer' | 'editor' | 'preview' | 'outline' | 'ai';
+type MobileTab = 'home' | 'explorer' | 'editor' | 'preview' | 'outline' | 'ai';
 
 interface TabDef { id: MobileTab; label: string; icon: ReactNode; node: ReactNode }
 
@@ -26,14 +27,18 @@ const AI_TAB: TabDef = { id: 'ai', label: 'AI', icon: <IconSparkles size={18} />
 export function MobileLayout() {
   const { documentId, bus } = useWorkspace();
   const { status } = useAiStatus();
-  const [tab, setTab] = useState<MobileTab>(documentId ? 'editor' : 'explorer');
+  const [tab, setTab] = useState<MobileTab>(documentId ? 'editor' : 'home');
   const [aiMounted, setAiMounted] = useState(false);
   const last = useRef(documentId);
   const showAi = !!status && (status.available || status.canConfigure);
-  const tabs = useMemo(() => (showAi ? [...TABS, AI_TAB] : TABS), [showAi]);
+  const tabs = useMemo(() => {
+    const home: TabDef = { id: 'home', label: 'Home', icon: <IconHome size={18} />, node: <DashboardView onNavigate={() => setTab('editor')} /> };
+    return [home, ...(showAi ? [...TABS, AI_TAB] : TABS)];
+  }, [showAi]);
 
   useEffect(() => {
     if (documentId && documentId !== last.current) setTab('editor');
+    if (!documentId && last.current) setTab('home');
     last.current = documentId;
   }, [documentId]);
 
@@ -53,7 +58,7 @@ export function MobileLayout() {
         {tabs.map((t) =>
           t.id === 'ai' && !aiMounted ? null : (
             <section key={t.id} id={`ws-mobile-${t.id}`} role="tabpanel" aria-label={t.label === 'AI' ? 'AI Assistant' : t.label} hidden={active !== t.id} className="ws-mobile-panel">
-              <PanelBoundary name={t.label === 'AI' ? 'AI Assistant' : t.label}>{t.node}</PanelBoundary>
+              <PanelBoundary name={t.label === 'AI' ? 'AI Assistant' : t.label}>{t.id === 'home' && active !== 'home' ? null : t.node}</PanelBoundary>
             </section>
           ),
         )}

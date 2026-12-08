@@ -109,9 +109,26 @@ Guards: you cannot delete/disable yourself; the last active admin of a company c
 | `GET /api/documents/:id/versions/:versionId` | `{ version: VersionFull }` |
 | `POST /api/documents/:id/versions/:versionId/restore` | `{ document: DocumentFull }` (snapshots current content first as `kind: 'restore'`, then replaces live content) |
 | `GET /api/search?q=text&limit=30` | `{ results: SearchHit[] }` (FTS5, prefix match on the last term, company scoped) |
+| `GET /api/dashboard?tz=<minutes>` | `{ generatedAt, stats, recent, activity, feed, topics, links, insights }` (viewer+, company scoped, `no-store`). Powers the workspace Dashboard, see *Dashboard* below. `tz` is the browser's UTC offset in minutes (-840..840, default 0) so activity days follow the user's calendar. |
 | `GET /api/events` | Server-Sent Events stream (`text/event-stream`), company scoped. Events: `event: tree` (data `{}`; something in the tree changed -> refetch `/api/tree`), `event: document` (data `{ id, updatedAt }`), `event: ping` every 25s. |
 
 Automatic versions: when the last editor disconnects (if content changed since the last version) and at most every 10 minutes while editing. Max 200 versions/doc kept (manual ones are never pruned). Identical consecutive content is not versioned twice.
+
+### Dashboard
+
+`GET /api/dashboard` is a read-only summary computed on demand from the signed-in user's company (no new tables). It is a session endpoint used by the workspace home screen; it is not part of the public API v1 or the MCP server.
+
+| Field | Meaning |
+|---|---|
+| `stats` | `documents`, `folders`, `words`, `headings`, `links`, `storageBytes`, `editedLast7Days`, `createdLast7Days`, `contributorsLast30Days` |
+| `recent` | The 12 most recently updated documents: `id`, `name`, `path`, `folderId`, `updatedAt`, `updatedByName`, `mine`, `words`, `size`, `excerpt`, `headings` |
+| `activity` | 91 days (oldest first) of `{ date, count }`, the number of saved versions per day in the caller's time zone |
+| `feed` | The 14 latest versions: `id`, `documentId`, `name`, `path`, `authorName`, `kind`, `createdAt` |
+| `topics` | Up to 24 recurring terms `{ term, score, documents }` (stop words removed, headings weigh more, code blocks ignored) |
+| `links` | Document-to-document edges `{ from, to }` found in `[text](path.md)` links and `[[Note name]]` wiki links (relative paths and names resolve case-insensitively, with or without `.md`; capped at 3000) |
+| `insights` | Knowledge health: `empty`, `stale` (not updated for 90+ days) and `unlinked` documents, each with a count (`emptyCount`, ...) and a sample list |
+
+Per-document analysis is cached in memory by `id:updated_at:size`, so repeated calls only re-read what changed.
 
 ## Import / export
 

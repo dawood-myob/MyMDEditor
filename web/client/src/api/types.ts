@@ -92,3 +92,48 @@ export interface AiChatMessage { role: 'user' | 'assistant'; content: string }
 /** Snippet match markers (private-use characters) */
 export const MATCH_START = '\uE000';
 export const MATCH_END = '\uE001';
+
+export interface DashboardDoc {
+  id: string;
+  name: string;
+  path: string;
+  folderId: string | null;
+  updatedAt: string;
+  updatedByName: string | null;
+  /** last edited by the signed-in user */
+  mine: boolean;
+  words: number;
+  size: number;
+  excerpt: string;
+  headings: string[];
+}
+
+export interface DashboardBrief { id: string; name: string; path: string }
+
+export interface DashboardData {
+  generatedAt: string;
+  stats: {
+    documents: number;
+    folders: number;
+    words: number;
+    headings: number;
+    links: number;
+    storageBytes: number;
+    editedLast7Days: number;
+    createdLast7Days: number;
+    contributorsLast30Days: number;
+  };
+  recent: DashboardDoc[];
+  activity: Array<{ date: string; count: number }>;
+  feed: Array<{ id: string; documentId: string; name: string; path: string; authorName: string | null; kind: string; createdAt: string }>;
+  topics: Array<{ term: string; score: number; documents: number }>;
+  links: Array<{ from: string; to: string }>;
+  insights: {
+    empty: DashboardBrief[];
+    stale: Array<DashboardBrief & { updatedAt: string }>;
+    unlinked: DashboardBrief[];
+    emptyCount: number;
+    staleCount: number;
+    unlinkedCount: number;
+  };
+}

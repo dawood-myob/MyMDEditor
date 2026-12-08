@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../app/auth';
 import '../styles/workspace.css';
+import '../styles/dashboard.css';
 import { AiStatusProvider } from './ai/AiStatusContext';
+import { DashboardView } from './dashboard/DashboardView';
 import { WorkspaceHeader } from './header/WorkspaceHeader';
 import { DockHost } from './layout/DockHost';
 import type { DockController } from './layout/DockController';
@@ -10,7 +12,43 @@ import { MobileLayout } from './layout/MobileLayout';
 import { useMediaQuery } from './layout/useMediaQuery';
 import { DialogProvider } from './ui/Dialogs';
 import { ToastProvider } from './ui/Toast';
-import { WorkspaceProvider } from './state/WorkspaceContext';
+import { WorkspaceProvider, useWorkspace } from './state/WorkspaceContext';
+
+/** With no document open the dashboard covers the dock, which stays mounted (hidden) so it keeps its real size. */
+function Main({ narrow, userId, focus, onController, ctl }: { narrow: boolean; userId: string; focus: boolean; onController: (c: DockController | null) => void; ctl: DockController | null }) {
+  const { documentId } = useWorkspace();
+  const home = documentId === null;
+  const revealed = useRef<DockController | null>(null);
+  useEffect(() => {
+    // a document must never open into a layout that shows no content (editor and preview both hidden)
+    if (!ctl || home || revealed.current === ctl) return;
+    revealed.current = ctl;
+    if (!ctl.isVisible('editor') && !ctl.isVisible('preview')) ctl.showPanel('editor');
+  }, [home, ctl]);
+  return (
+    <main className="ws-main">
+      {narrow ? (
+        <MobileLayout />
+      ) : (
+        <>
+          <div className={`ws-dock-wrap${home ? ' is-covered' : ''}`}>
+            <DockHost key={userId} userId={userId} focus={focus} onController={onController} />
+          </div>
+          {home && (
+            <div className="ws-dashboard-layer">
+              <DashboardView />
+            </div>
+          )}
+        </>
+      )}
+      {focus && !narrow && (
+        <button type="button" className="btn ws-exit-focus" onClick={() => ctl?.exitFocus()}>
+          Exit focus mode (Esc)
+        </button>
+      )}
+    </main>
+  );
+}
 
 function Shell() {
   const { user } = useAuth();
@@ -45,14 +83,7 @@ function Shell() {
       <AiStatusProvider>
         <div className={`ws-root${focus ? ' is-focus' : ''}`} data-testid="workspace">
           <WorkspaceHeader ctl={narrow ? null : ctl} />
-          <main className="ws-main">
-            {narrow ? <MobileLayout /> : <DockHost key={user.id} userId={user.id} focus={focus} onController={onController} />}
-            {focus && !narrow && (
-              <button type="button" className="btn ws-exit-focus" onClick={() => ctl?.exitFocus()}>
-                Exit focus mode (Esc)
-              </button>
-            )}
-          </main>
+          <Main narrow={narrow} userId={user.id} focus={focus} onController={onController} ctl={ctl} />
         </div>
       </AiStatusProvider>
     </WorkspaceProvider>

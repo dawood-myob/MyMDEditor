@@ -11,7 +11,7 @@ const DEBOUNCE_MS = 220;
 
 /** Global search: debounced GET /api/search, keyboard navigable dropdown, Ctrl+K (or "/") focuses it. */
 export function SearchBox() {
-  const { openDocument } = useWorkspace();
+  const { openDocument, bus } = useWorkspace();
   const inputRef = useRef<HTMLInputElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const listId = useId();
@@ -39,6 +39,16 @@ export function SearchBox() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  useEffect(
+    () =>
+      bus.on('search', (q) => {
+        setQuery(q);
+        setOpen(true);
+        inputRef.current?.focus();
+      }),
+    [bus],
+  );
 
   useEffect(() => {
     const q = query.trim();

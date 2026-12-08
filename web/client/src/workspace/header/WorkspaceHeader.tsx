@@ -9,7 +9,7 @@ import type { DockController } from '../layout/DockController';
 import { ViewMenu } from '../layout/ViewMenu';
 import { SearchBox } from '../search/SearchBox';
 import { useWorkspace } from '../state/WorkspaceContext';
-import { IconBook, IconHelp, IconMoon, IconSun } from '../ui/icons';
+import { IconBook, IconHelp, IconHome, IconMoon, IconSun } from '../ui/icons';
 import { ShortcutsDialog } from './ShortcutsDialog';
 import { ExportMenu, ImportMenu } from './TransferMenus';
 
@@ -18,7 +18,7 @@ export function Breadcrumb() {
   if (!documentId) {
     return (
       <nav className="ws-breadcrumb" aria-label="Current document">
-        <span className="muted">No document open</span>
+        <span className="muted">Dashboard</span>
       </nav>
     );
   }
@@ -46,7 +46,7 @@ export function Breadcrumb() {
 }
 
 export function WorkspaceHeader({ ctl }: { ctl: DockController | null }) {
-  const { user } = useWorkspace();
+  const { user, documentId, openDocument } = useWorkspace();
   const { theme, toggle } = useTheme();
   const [help, setHelp] = useState(false);
   const company = user.companyName;
@@ -58,6 +58,17 @@ export function WorkspaceHeader({ ctl }: { ctl: DockController | null }) {
         <span className="ws-brand-name">{BRAND.name}</span>
         {company && <span className="ws-company" data-testid="company-name">{company}</span>}
       </div>
+      <button
+        type="button"
+        className={`ws-iconbtn ws-homebtn${documentId ? '' : ' is-on'}`}
+        aria-label="Dashboard"
+        aria-current={documentId ? undefined : 'page'}
+        title="Dashboard"
+        onClick={() => openDocument(null)}
+        data-testid="home-button"
+      >
+        <IconHome size={16} />
+      </button>
       <Breadcrumb />
       <SearchBox />
       <div className="ws-header-actions">

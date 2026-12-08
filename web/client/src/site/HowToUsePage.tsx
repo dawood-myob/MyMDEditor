@@ -7,6 +7,7 @@ import { PageHero, SiteLayout } from './SiteLayout';
 
 const TOC: TocItem[] = [
   { id: 'start', label: 'Getting started' },
+  { id: 'dashboard', label: 'Your dashboard' },
   { id: 'workspace', label: 'The workspace' },
   { id: 'writing', label: 'Writing in Markdown' },
   { id: 'diagrams', label: 'Drawing ideas with diagrams' },
@@ -57,6 +58,19 @@ export default function HowToUsePage() {
             <li><strong>Sign in</strong> on the <Link to="/login">sign-in page</Link> and choose your own password when asked.</li>
             <li><strong>Create a folder and a document</strong> from the Explorer, then start typing.</li>
           </ol>
+        </Section>
+
+        <Section id="dashboard" title="Your dashboard">
+          <p>When you sign in, and whenever no document is open, you land on the dashboard. Press the home button in the header (the Home tab on a phone) to come back to it at any time.</p>
+          <ul>
+            <li><strong>Continue where you left off</strong> reopens the last document you worked on.</li>
+            <li><strong>Recent work</strong> shows what changed lately in your company, who changed it and a short excerpt.</li>
+            <li><strong>Knowledge map</strong> draws your folders and documents as a mind map. Click a folder to open or close it, click a document to open it, drag to pan and hold Ctrl (or Cmd) while scrolling to zoom. Dashed lines show notes that link to each other, and a glow marks documents edited in the last week.</li>
+            <li><strong>Activity</strong> and <strong>Latest changes</strong> show how much is being written and by whom.</li>
+            <li><strong>What you know about</strong> lists recurring topics. Click one to search for it.</li>
+            <li><strong>Knowledge health</strong> points out empty documents, notes nothing links to and pages not touched for 90 days.</li>
+          </ul>
+          <p>Link notes together with <code>[text](other.md)</code> or <code>[[Note name]]</code> and the map grows connections as you write.</p>
         </Section>
 
         <Section id="workspace" title="The workspace">

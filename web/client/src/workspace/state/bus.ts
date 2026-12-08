@@ -27,6 +27,8 @@ export interface BusEvents {
   'ai-open': void;
   /** put keyboard focus into the AI composer */
   'ai-focus': void;
+  /** run a search from elsewhere (e.g. a dashboard topic) */
+  search: string;
 }
 
 type Handler<T> = (payload: T) => void;

@@ -147,6 +147,7 @@ export default function LandingPage() {
             </p>
             <ul className="cx-checks">
               <li><IconTick size={16} /> Explorer, outline, editor, preview and history in one view</li>
+              <li><IconTick size={16} /> A dashboard with recent work, activity and a mind map of your documents</li>
               <li><IconTick size={16} /> Light and dark themes, keyboard friendly and screen-reader aware</li>
               <li><IconTick size={16} /> A tabbed layout that works well on phones and tablets</li>
             </ul>

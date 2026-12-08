@@ -46,6 +46,8 @@ import { ApiWorkspace } from './modules/api/workspace.js';
 import { apiClientRoutes } from './modules/api/routes.js';
 import { v1Routes } from './modules/api/v1.js';
 import { mcpRoutes } from './modules/api/mcp.js';
+import { DashboardService } from './modules/dashboard/service.js';
+import { dashboardRoutes } from './modules/dashboard/routes.js';
 
 export interface BuiltApp {
   app: FastifyInstance;
@@ -188,6 +190,7 @@ export async function createApp(config: Config): Promise<BuiltApp> {
   await app.register(documentRoutes(docs));
   await app.register(versionRoutes(ctx, versions, docs));
   await app.register(searchRoutes(search));
+  await app.register(dashboardRoutes(new DashboardService(ctx)));
   await app.register(importExportRoutes(ctx, importExport, docs));
   await app.register(eventRoutes(ctx));
   await app.register(aiRoutes(ctx, ai));

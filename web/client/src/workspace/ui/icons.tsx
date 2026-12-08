@@ -83,3 +83,8 @@ export const IconCopy = make(<><rect x="9" y="9" width="11" height="11" rx="2" /
 export const IconAlert = make(<path d="M12 3 2 20h20L12 3zM12 10v4M12 17.5v.01" />);
 export const IconBook = make(<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M9 7h6M9 11h6" />);
 export const IconPalette = make(<path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2s0-2 1.5-2h2a3 3 0 0 0 3-3A9 9 0 0 0 12 3zM7.5 11h.01M10 7.5h.01M14.5 7.5h.01" />);
+export const IconHome = make(<path d="M3 11.5 12 4l9 7.5M5.5 10v9.5h5v-5h3v5h5V10" />);
+export const IconNetwork = make(<><circle cx="12" cy="12" r="2.5" /><circle cx="5" cy="6" r="1.8" /><circle cx="19" cy="6" r="1.8" /><circle cx="5" cy="18" r="1.8" /><circle cx="19" cy="18" r="1.8" /><path d="m6.5 7.2 3.4 3M17.5 7.2l-3.4 3M6.5 16.8l3.4-3M17.5 16.8l-3.4-3" /></>);
+export const IconClock = make(<><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>);
+export const IconTag = make(<><path d="M3 12V4h8l10 10-8 8z" /><circle cx="7.5" cy="8.5" r="1" /></>);
+export const IconPulse = make(<path d="M3 12h4l2.5-6 4 12 2.5-6H21" />);

@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { canWrite } from '../../api/client';
 import type { User } from '../../api/types';
 import { useToast } from '../ui/Toast';
+import { pushRecent } from '../dashboard/recentStore';
 import { WorkspaceBus } from './bus';
 import { useCollabSession, type CollabState } from './useCollab';
 import { useTreeData, type TreeData } from './useTreeData';
@@ -40,6 +41,9 @@ export function WorkspaceProvider({ user, children }: { user: User; children: Re
 
   const tree = useTreeData(toast.error);
 
+  useEffect(() => {
+    if (documentId) pushRecent(user.id, documentId);
+  }, [documentId, user.id]);
   const navigateRef = useRef(navigate);
   navigateRef.current = navigate;
   const toastRef = useRef(toast);
