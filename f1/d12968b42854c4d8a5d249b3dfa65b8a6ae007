@@ -1,0 +1,71 @@
+web/README.md
+  s_3ef8d2347b795f::t_ed45ef891decea 33
+web/client/src/api/types.ts
+  s_3ef8d2347b795f::t_71b1007c969b7a 95-139
+web/client/src/site/HowToUsePage.tsx
+  s_3ef8d2347b795f::t_fcf4b2439b910c 10,63-75
+web/client/src/site/LandingPage.tsx
+  s_3ef8d2347b795f::t_6006eb49a765e3 150
+web/client/src/styles/dashboard.css
+  s_3ef8d2347b795f::t_fb3505712fb9a2 1-167
+web/client/src/styles/workspace.css
+  s_3ef8d2347b795f::t_205407af11382d 474-475,483-484
+web/client/src/workspace/WorkspacePage.tsx
+  s_3ef8d2347b795f::t_caa849541a6682 1,4,6,15-51,86
+web/client/src/workspace/dashboard/DashboardView.tsx
+  s_3ef8d2347b795f::t_7ee2d8dca7b87e 1-338
+web/client/src/workspace/dashboard/MindMap.tsx
+  s_3ef8d2347b795f::t_abc0a416410d30 1-303
+web/client/src/workspace/dashboard/__tests__/DashboardView.test.tsx
+  s_3ef8d2347b795f::t_3b17062dbf11ab 1-172
+web/client/src/workspace/dashboard/__tests__/MindMap.test.tsx
+  s_3ef8d2347b795f::t_8f00c427ab1af4 1-67
+web/client/src/workspace/dashboard/__tests__/mapLayout.test.ts
+  s_3ef8d2347b795f::t_324b594cb9d444 1-89
+web/client/src/workspace/dashboard/mapLayout.ts
+  s_3ef8d2347b795f::t_15df3a70f67275 1-177
+web/client/src/workspace/dashboard/recentStore.ts
+  s_3ef8d2347b795f::t_b7d7338671a033 1-52
+web/client/src/workspace/dashboard/useDashboard.ts
+  s_3ef8d2347b795f::t_a953805988c9a5 1-60
+web/client/src/workspace/header/WorkspaceHeader.tsx
+  s_3ef8d2347b795f::t_4a51cece005640 12,21,49,61-71
+web/client/src/workspace/layout/MobileLayout.tsx
+  s_3ef8d2347b795f::t_786cdf7a44abc3 9,11,13,30,34-37,41,61
+web/client/src/workspace/search/SearchBox.tsx
+  s_3ef8d2347b795f::t_c8cf76aca78864 14,43-52
+web/client/src/workspace/state/WorkspaceContext.tsx
+  s_3ef8d2347b795f::t_cf9a11314b17b6 6,44-46
+web/client/src/workspace/state/bus.ts
+  s_3ef8d2347b795f::t_6f66a8da718a59 30-31
+web/client/src/workspace/ui/icons.tsx
+  s_3ef8d2347b795f::t_d8abdbe0b5ab76 86-90
+web/docs/API.md
+  s_3ef8d2347b795f::t_1058b25465821c 112,117-132
+web/server/src/app.ts
+  s_3ef8d2347b795f::t_1f97bec2d96044 49-50,193
+web/server/src/modules/dashboard/analyze.ts
+  s_3ef8d2347b795f::t_b3b5a2b38113d9 1-161
+web/server/src/modules/dashboard/routes.ts
+  s_3ef8d2347b795f::t_7b4741820f2a6d 1-17
+web/server/src/modules/dashboard/service.ts
+  s_3ef8d2347b795f::t_28087e42584950 1-226
+web/server/test/dashboard.test.ts
+  s_3ef8d2347b795f::t_fce39a63c70d46 1-162
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f1d12968b42854c4d8a5d249b3dfa65b8a6ae007",
+  "prompts": {},
+  "sessions": {
+    "s_3ef8d2347b795f": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "a3bb49db-a0f6-4735-bc9f-d55c3ac5a115",
+        "model": "unknown"
+      },
+      "human_author": "Dawood Ali <dawood.ali@example.com>"
+    }
+  }
+}
