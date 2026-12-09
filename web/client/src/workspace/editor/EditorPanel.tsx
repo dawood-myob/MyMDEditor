@@ -13,7 +13,8 @@ import { parseBool, parseNumberIn, usePersisted } from '../state/usePersisted';
 import { usePresence, useSaveState } from '../state/useCollab';
 import { useWorkspace } from '../state/WorkspaceContext';
 import { uniqueName } from '../lib/names';
-import { IconCloudOff, IconCheck, IconEdit, IconFilePlus } from '../ui/icons';
+import { IconCloudOff, IconCheck, IconFilePlus } from '../ui/icons';
+import { EmptyArt } from '../ui/EmptyArt';
 import { editorTheme, highlightExtension } from './cmTheme';
 import { exitEmptyTaskItem, insertCodeBlock, insertDiagram, insertLink, insertRule, insertTable, setHeading, toggleInline, toggleLinePrefix } from './commands';
 import { PresenceAvatars } from './PresenceAvatars';
@@ -272,7 +273,7 @@ export default function EditorPanel() {
   if (!documentId) {
     return (
       <div className="ws-empty ws-editor-empty" data-testid="editor-empty">
-        <IconEdit size={30} />
+        <EmptyArt kind="editor" />
         <p className="ws-empty-title">No document open</p>
         <p className="muted">Select a document in the Explorer{canEdit ? ' or create a new one' : ''}.</p>
         {canEdit && (

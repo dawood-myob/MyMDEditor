@@ -7,6 +7,7 @@ import { LoopGuard } from '../state/bus';
 import { useDocText } from '../state/useDocText';
 import { useWorkspace } from '../state/WorkspaceContext';
 import { IconEye } from '../ui/icons';
+import { EmptyArt } from '../ui/EmptyArt';
 
 const RENDER_DEBOUNCE_MS = 120;
 
@@ -151,7 +152,7 @@ export default function PreviewPanel() {
   if (!documentId) {
     return (
       <div className="ws-empty">
-        <IconEye size={28} />
+        <EmptyArt kind="preview" />
         <p className="ws-empty-title">Nothing to preview</p>
         <p className="muted">Open a document from the Explorer to see it rendered here.</p>
       </div>

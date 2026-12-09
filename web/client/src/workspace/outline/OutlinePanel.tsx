@@ -3,7 +3,8 @@ import { DockContext } from '../layout/DockContext';
 import { activeHeadingIndex, extractOutline, visibleOutline } from '../lib/outline';
 import { useDocText } from '../state/useDocText';
 import { useWorkspace } from '../state/WorkspaceContext';
-import { IconChevronDown, IconChevronRight, IconCollapseAll, IconChevronsUp, IconList } from '../ui/icons';
+import { IconChevronDown, IconChevronRight, IconCollapseAll, IconChevronsUp } from '../ui/icons';
+import { EmptyArt } from '../ui/EmptyArt';
 
 export default function OutlinePanel() {
   const { bus, collab, documentId } = useWorkspace();
@@ -73,7 +74,7 @@ export default function OutlinePanel() {
   if (!documentId) {
     return (
       <div className="ws-empty">
-        <IconList size={28} />
+        <EmptyArt kind="outline" />
         <p className="ws-empty-title">No outline</p>
         <p className="muted">Open a document to see its headings.</p>
       </div>

@@ -1,0 +1,60 @@
+/* Animated empty states + gentle motion for the workspace. Everything honours prefers-reduced-motion. */
+.ea { position: relative; width: 132px; height: 110px; margin-bottom: 6px; display: grid; place-items: center; cursor: default; }
+.ea svg { position: relative; z-index: 1; overflow: visible; animation: ea-float 5s ease-in-out infinite; transition: transform 0.3s ease; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.12)); }
+.ea:hover svg { transform: scale(1.06) rotate(-2deg); animation-duration: 2.6s; }
+.ea-glow { position: absolute; inset: 6px 10px; border-radius: 50%; background: radial-gradient(circle, var(--accent-soft) 0%, transparent 68%); filter: blur(6px); animation: ea-breathe 4s ease-in-out infinite; }
+
+.ea-page { fill: var(--surface); stroke: var(--border); stroke-width: 2; }
+.ea-line { fill: var(--border); }
+.ea-line.is-accent, .ea-dot.is-accent { fill: var(--accent); }
+.ea-dot { fill: var(--muted); }
+.ea-branch { fill: none; stroke: var(--border); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* editor: lines write themselves, caret blinks, pen bobs */
+.ea-type { transform-box: fill-box; transform-origin: left center; animation: ea-type 5.6s ease-in-out infinite; }
+.ea-caret { fill: var(--accent); animation: ea-blink 1s steps(2, start) infinite; }
+.ea-pen { transform-box: fill-box; transform-origin: 90% 90%; animation: ea-write 2.4s ease-in-out infinite; }
+.ea-pen-body { fill: var(--accent); }
+.ea-pen-cap { fill: var(--accent); opacity: 0.55; }
+
+/* preview: a scan line sweeps the page, the eye looks around and blinks */
+.ea-img { fill: var(--accent-soft); stroke: var(--border); stroke-width: 1; }
+.ea-img-hill { fill: var(--accent); opacity: 0.45; }
+.ea-scan { fill: var(--accent); opacity: 0.55; animation: ea-scan 3.2s ease-in-out infinite; }
+.ea-eye-bg { fill: var(--accent); }
+.ea-eye-shape { fill: var(--surface); }
+.ea-pupil { fill: var(--accent); animation: ea-look 4.2s ease-in-out infinite; }
+.ea-lid { fill: var(--accent); transform-box: fill-box; transform-origin: top center; animation: ea-blinkeye 4.2s ease-in-out infinite; }
+
+/* outline: rows stair-step in one after another */
+.ea-row { transform-box: fill-box; animation: ea-row 4.2s ease-in-out infinite; }
+
+.ea-spark { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); opacity: 0; animation: ea-twinkle 3.6s ease-in-out infinite; }
+.ea-spark-a { top: 10px; left: 14px; }
+.ea-spark-b { top: 26px; right: 4px; animation-delay: 1.2s; width: 4px; height: 4px; }
+.ea-spark-c { bottom: 12px; left: 4px; animation-delay: 2.2s; width: 5px; height: 5px; }
+
+@keyframes ea-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes ea-breathe { 0%, 100% { opacity: 0.55; transform: scale(0.94); } 50% { opacity: 1; transform: scale(1.06); } }
+@keyframes ea-type { 0% { transform: scaleX(0); opacity: 0; } 12%, 78% { transform: scaleX(1); opacity: 1; } 92%, 100% { transform: scaleX(1); opacity: 0; } }
+@keyframes ea-blink { to { opacity: 0; } }
+@keyframes ea-write { 0%, 100% { transform: translate(0, 0) rotate(0); } 25% { transform: translate(-6px, 2px) rotate(-6deg); } 50% { transform: translate(-1px, -2px) rotate(3deg); } 75% { transform: translate(-8px, 3px) rotate(-5deg); } }
+@keyframes ea-scan { 0% { transform: translateY(0); opacity: 0; } 12% { opacity: 0.6; } 88% { opacity: 0.6; } 100% { transform: translateY(72px); opacity: 0; } }
+@keyframes ea-look { 0%, 12%, 100% { transform: translateX(0); } 30% { transform: translateX(-4px); } 60% { transform: translateX(4px); } 80% { transform: translateX(0); } }
+@keyframes ea-blinkeye { 0%, 88%, 100% { transform: scaleY(0); } 93% { transform: scaleY(1.9); } }
+@keyframes ea-row { 0% { opacity: 0; transform: translateX(-10px); } 18%, 80% { opacity: 1; transform: none; } 95%, 100% { opacity: 0; transform: none; } }
+@keyframes ea-twinkle { 0%, 100% { opacity: 0; transform: scale(0.4); } 50% { opacity: 0.85; transform: scale(1.2); } }
+@keyframes ea-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* every empty state eases in, one child after another */
+.ws-empty > * { animation: ea-rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.ws-empty > :nth-child(2) { animation-delay: 0.07s; }
+.ws-empty > :nth-child(3) { animation-delay: 0.14s; }
+.ws-empty > :nth-child(4) { animation-delay: 0.21s; }
+.ws-empty > :nth-child(5) { animation-delay: 0.28s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ea svg, .ea-glow, .ea-type, .ea-caret, .ea-pen, .ea-scan, .ea-pupil, .ea-lid, .ea-row, .ea-spark, .ws-empty > * { animation: none; }
+  .ea-spark { opacity: 0.5; }
+  .ea:hover svg { transform: none; }
+}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../app/auth';
 import '../styles/workspace.css';
 import '../styles/dashboard.css';
+import '../styles/emptyart.css';
 import { AiStatusProvider } from './ai/AiStatusContext';
 import { DashboardView } from './dashboard/DashboardView';
 import { WorkspaceHeader } from './header/WorkspaceHeader';
