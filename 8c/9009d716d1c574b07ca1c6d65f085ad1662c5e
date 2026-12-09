@@ -1,0 +1,31 @@
+web/README.md
+  s_2c714427eadfea::t_0397236e6eac26 33
+web/client/src/site/HowToUsePage.tsx
+  s_2c714427eadfea::t_54f8213e0ee56a 64
+web/client/src/styles/dashboard.css
+  s_2c714427eadfea::t_dc710897b767ed 140-150,158
+web/client/src/workspace/WorkspacePage.tsx
+  s_2c714427eadfea::t_5791f882dd6818 18-19,52-94,127
+web/client/src/workspace/header/ShortcutsDialog.tsx
+  s_2c714427eadfea::t_331fd68ef59f5b 12
+web/client/src/workspace/header/WorkspaceHeader.tsx
+  s_2c714427eadfea::t_c2544429eac3c4 16-18,22-23,50,52,64-76,78-89
+web/client/src/workspace/header/__tests__/ViewSwitcher.test.tsx
+  s_2c714427eadfea::t_9817dd22b4e1a5 1-69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8c9009d716d1c574b07ca1c6d65f085ad1662c5e",
+  "prompts": {},
+  "sessions": {
+    "s_2c714427eadfea": {
+      "agent_id": {
+        "tool": "github-copilot",
+        "id": "s_2c714427eadfea",
+        "model": "unknown"
+      },
+      "human_author": "Dawood Ali <dawood.ali@example.com>"
+    }
+  }
+}
