@@ -61,7 +61,7 @@ export default function HowToUsePage() {
         </Section>
 
         <Section id="dashboard" title="Your dashboard">
-          <p>When you sign in, and whenever no document is open, you land on the dashboard. Press the home button in the header (the Home tab on a phone) to come back to it at any time. To browse your files without opening a document, use the Explorer button in the header, the Browse files button on the dashboard, or click the centre of the knowledge map.</p>
+          <p>When you sign in, and whenever no document is open, you land on the dashboard. Press the Dashboard tab in the header (the Home tab on a phone) to come back to it at any time. To browse your files without opening a document, use the Explorer tab next to it, the Browse files button on the dashboard, or click the centre of the knowledge map. Alt+1 and Alt+2 switch between the two.</p>
           <ul>
             <li><strong>Continue where you left off</strong> reopens the last document you worked on.</li>
             <li><strong>Recent work</strong> shows what changed lately in your company, who changed it and a short excerpt.</li>

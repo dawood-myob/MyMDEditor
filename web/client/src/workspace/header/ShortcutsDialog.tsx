@@ -9,6 +9,7 @@ const GROUPS: Array<{ title: string; rows: Array<[string, string]> }> = [
     rows: [
       [`${MOD}+K`, 'Search documents (inside the editor: insert link)'],
       ['/', 'Focus search'],
+      ['Alt+1 / Alt+2', 'Switch between the Dashboard and the Explorer'],
       ['Esc', 'Restore a maximised panel / leave Focus mode'],
       ['Double-click tab', 'Maximise or restore a panel'],
       ['F6 / Shift+F6', 'Move between panel groups'],

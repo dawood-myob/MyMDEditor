@@ -13,12 +13,14 @@ import { IconBook, IconFolder, IconHelp, IconHome, IconMoon, IconSun } from '../
 import { ShortcutsDialog } from './ShortcutsDialog';
 import { ExportMenu, ImportMenu } from './TransferMenus';
 
-export function Breadcrumb() {
+export type WorkspaceView = 'dashboard' | 'explorer';
+
+export function Breadcrumb({ view = 'dashboard' }: { view?: WorkspaceView }) {
   const { currentDoc, documentId, tree } = useWorkspace();
   if (!documentId) {
     return (
-      <nav className="ws-breadcrumb" aria-label="Current document">
-        <span className="muted">Dashboard</span>
+      <nav className="ws-breadcrumb" aria-label="Current location">
+        <span className="muted">{view === 'dashboard' ? 'Overview' : 'All documents'}</span>
       </nav>
     );
   }
@@ -45,8 +47,9 @@ export function Breadcrumb() {
   );
 }
 
-export function WorkspaceHeader({ ctl }: { ctl: DockController | null }) {
+export function WorkspaceHeader({ ctl, view }: { ctl: DockController | null; view?: WorkspaceView }) {
   const { user, documentId, openDocument, bus } = useWorkspace();
+  const current: WorkspaceView = view ?? (documentId ? 'explorer' : 'dashboard');
   const { theme, toggle } = useTheme();
   const [help, setHelp] = useState(false);
   const company = user.companyName;
@@ -58,26 +61,32 @@ export function WorkspaceHeader({ ctl }: { ctl: DockController | null }) {
         <span className="ws-brand-name">{BRAND.name}</span>
         {company && <span className="ws-company" data-testid="company-name">{company}</span>}
       </div>
-      <button
-        type="button"
-        className={`ws-iconbtn ws-homebtn${documentId ? '' : ' is-on'}`}
-        aria-label="Dashboard"
-        aria-current={documentId ? undefined : 'page'}
-        title="Dashboard"
-        onClick={() => {
-          bus.emit('show-dashboard');
-          openDocument(null);
-        }}
-        data-testid="home-button"
-      >
-        <IconHome size={16} />
-      </button>
-      {ctl && (
-        <button type="button" className="btn ws-menubtn ws-explorerbtn" title="Show the Explorer to browse folders and documents" onClick={() => bus.emit('browse-files')} data-testid="explorer-button">
-          <IconFolder size={15} /> <span className="ws-menubtn-label">Explorer</span>
+      <nav className="ws-viewnav" aria-label="Workspace views">
+        <button
+          type="button"
+          className={`ws-viewtab${current === 'dashboard' ? ' is-active' : ''}`}
+          aria-current={current === 'dashboard' ? 'page' : undefined}
+          title="Dashboard: recent work, summary and knowledge map (Alt+1)"
+          onClick={() => {
+            bus.emit('show-dashboard');
+            openDocument(null);
+          }}
+          data-testid="home-button"
+        >
+          <IconHome size={15} /> <span>Dashboard</span>
         </button>
-      )}
-      <Breadcrumb />
+        <button
+          type="button"
+          className={`ws-viewtab${current === 'explorer' ? ' is-active' : ''}`}
+          aria-current={current === 'explorer' ? 'page' : undefined}
+          title="Explorer: browse folders and documents (Alt+2)"
+          onClick={() => bus.emit('browse-files')}
+          data-testid="explorer-button"
+        >
+          <IconFolder size={15} /> <span>Explorer</span>
+        </button>
+      </nav>
+      <Breadcrumb view={current} />
       <SearchBox />
       <div className="ws-header-actions">
         <ViewMenu ctl={ctl} />

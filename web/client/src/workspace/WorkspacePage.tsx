@@ -15,21 +15,8 @@ import { ToastProvider } from './ui/Toast';
 import { WorkspaceProvider, useWorkspace } from './state/WorkspaceContext';
 
 /** With no document open the dashboard covers the dock, which stays mounted (hidden) so it keeps its real size. */
-function Main({ narrow, userId, focus, onController, ctl }: { narrow: boolean; userId: string; focus: boolean; onController: (c: DockController | null) => void; ctl: DockController | null }) {
-  const { documentId, bus } = useWorkspace();
-  const [browse, setBrowse] = useState(false);
-  const home = documentId === null && !browse;
-  useEffect(() => {
-    const offBrowse = bus.on('browse-files', () => {
-      setBrowse(true);
-      ctl?.revealPanel('explorer');
-    });
-    const offHome = bus.on('show-dashboard', () => setBrowse(false));
-    return () => {
-      offBrowse();
-      offHome();
-    };
-  }, [bus, ctl]);
+function Main({ narrow, home, userId, focus, onController, ctl }: { narrow: boolean; home: boolean; userId: string; focus: boolean; onController: (c: DockController | null) => void; ctl: DockController | null }) {
+  const { documentId } = useWorkspace();
   const revealed = useRef<DockController | null>(null);
   useEffect(() => {
     // a document must never open into a layout that shows no content (editor and preview both hidden)
@@ -59,6 +46,49 @@ function Main({ narrow, userId, focus, onController, ctl }: { narrow: boolean; u
         </button>
       )}
     </main>
+  );
+}
+
+/** Owns which view is showing (dashboard or workspace) so the header switcher and the main area always agree. */
+function Frame({ narrow, userId, focus, ctl, onController }: { narrow: boolean; userId: string; focus: boolean; ctl: DockController | null; onController: (c: DockController | null) => void }) {
+  const { documentId, openDocument, bus } = useWorkspace();
+  const [browse, setBrowse] = useState(false);
+  const home = documentId === null && !browse;
+  useEffect(() => {
+    const offBrowse = bus.on('browse-files', () => {
+      setBrowse(true);
+      ctl?.revealPanel('explorer');
+    });
+    const offHome = bus.on('show-dashboard', () => setBrowse(false));
+    return () => {
+      offBrowse();
+      offHome();
+    };
+  }, [bus, ctl]);
+
+  // Alt+1 / Alt+2 switch views (never with Ctrl/Meta, so AltGr typing and editor shortcuts are untouched)
+  useEffect(() => {
+    if (narrow) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return;
+      if (e.code === 'Digit1') {
+        e.preventDefault();
+        bus.emit('show-dashboard');
+        openDocument(null);
+      } else if (e.code === 'Digit2') {
+        e.preventDefault();
+        bus.emit('browse-files');
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [narrow, bus, openDocument]);
+
+  return (
+    <>
+      <WorkspaceHeader ctl={narrow ? null : ctl} view={home ? 'dashboard' : 'explorer'} />
+      <Main narrow={narrow} home={home} userId={userId} focus={focus} onController={onController} ctl={ctl} />
+    </>
   );
 }
 
@@ -94,8 +124,7 @@ function Shell() {
     <WorkspaceProvider user={user}>
       <AiStatusProvider>
         <div className={`ws-root${focus ? ' is-focus' : ''}`} data-testid="workspace">
-          <WorkspaceHeader ctl={narrow ? null : ctl} />
-          <Main narrow={narrow} userId={user.id} focus={focus} onController={onController} ctl={ctl} />
+          <Frame narrow={narrow} userId={user.id} focus={focus} onController={onController} ctl={ctl} />
         </div>
       </AiStatusProvider>
     </WorkspaceProvider>

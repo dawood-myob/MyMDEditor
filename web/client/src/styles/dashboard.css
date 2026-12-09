@@ -137,7 +137,17 @@
 .ws-dock-wrap { display: flex; flex: 1 1 auto; min-width: 0; min-height: 0; }
 .ws-dock-wrap.is-covered { visibility: hidden; }
 .ws-dashboard-layer { position: absolute; inset: 0; z-index: 5; background: var(--bg); }
-.ws-header .ws-homebtn { margin-right: 2px; }
+/* Dashboard | Explorer view switcher */
+.ws-viewnav { display: inline-flex; align-items: center; gap: 2px; flex: 0 0 auto; padding: 2px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-alt); }
+.ws-viewtab {
+  display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 11px; border: 0; border-radius: 7px;
+  background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+.ws-viewtab:hover { color: var(--text); background: var(--surface-hover); }
+.ws-viewtab.is-active { background: var(--surface); color: var(--accent); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18), inset 0 0 0 1px var(--accent-soft); }
+.ws-viewtab:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) { .ws-viewtab { transition: none; } }
 
 @media (max-width: 1100px) {
   .dash-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -145,7 +155,7 @@
 }
 
 @media (max-width: 899px) {
-  .ws-homebtn { display: none; }
+  .ws-viewnav { display: none; }
   .dash-inner { padding: 16px 14px 32px; gap: 14px; }
   .dash-hero h1 { font-size: 21px; }
   .dash-cols { grid-template-columns: minmax(0, 1fr); }
