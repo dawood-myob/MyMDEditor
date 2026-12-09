@@ -1,0 +1,41 @@
+web/README.md
+  s_1779f7ee39bf0d::t_c88e6974801681 33
+web/client/src/site/HowToUsePage.tsx
+  s_1779f7ee39bf0d::t_9ca788d0b370ad 64
+web/client/src/styles/dashboard.css
+  s_1779f7ee39bf0d::t_29327215df9e95 68-69
+web/client/src/workspace/WorkspacePage.tsx
+  s_1779f7ee39bf0d::t_149b291d85f309 19-32,36,39
+web/client/src/workspace/dashboard/DashboardView.tsx
+  s_1779f7ee39bf0d::t_eaf352231620df 103-104,108,123-124,186,267
+web/client/src/workspace/dashboard/MindMap.tsx
+  s_1779f7ee39bf0d::t_834dd277096dae 28-29,33,114-115,235-237,244,247
+web/client/src/workspace/dashboard/__tests__/DashboardView.test.tsx
+  s_1779f7ee39bf0d::t_0b6c9f50ac19cf 172-195
+web/client/src/workspace/dashboard/__tests__/MindMap.test.tsx
+  s_1779f7ee39bf0d::t_9345b99b31c0a8 42-51
+web/client/src/workspace/header/WorkspaceHeader.tsx
+  s_1779f7ee39bf0d::t_621b12faf5af10 12,49,67-70,75-79
+web/client/src/workspace/layout/DockController.ts
+  s_1779f7ee39bf0d::t_8f7b0dfd89d993 368-377
+web/client/src/workspace/layout/MobileLayout.tsx
+  s_1779f7ee39bf0d::t_776e8669daadb3 35
+web/client/src/workspace/state/bus.ts
+  s_1779f7ee39bf0d::t_f77d903f0d16fc 32-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f6667bc9133bf66ea52abf6793475afa66116ce1",
+  "prompts": {},
+  "sessions": {
+    "s_1779f7ee39bf0d": {
+      "agent_id": {
+        "tool": "github-copilot",
+        "id": "s_1779f7ee39bf0d",
+        "model": "unknown"
+      },
+      "human_author": "Dawood Ali <dawood.ali@example.com>"
+    }
+  }
+}
