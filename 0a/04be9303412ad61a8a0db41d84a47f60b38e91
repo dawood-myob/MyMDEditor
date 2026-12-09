@@ -1,0 +1,33 @@
+web/client/src/styles/dashboard.css
+  s_37ec1c73f173f0::t_4ec28fb9a48975 180-204
+web/client/src/styles/emptyart.css
+  s_37ec1c73f173f0::t_4727f9a5460eb0 1-60
+web/client/src/styles/workspace.css
+  s_37ec1c73f173f0::t_e2b55263e3a167 79-80
+web/client/src/workspace/WorkspacePage.tsx
+  s_37ec1c73f173f0::t_c08830444b9f4c 5
+web/client/src/workspace/editor/EditorPanel.tsx
+  s_37ec1c73f173f0::t_8c91b7f639bbd3 16-17,276
+web/client/src/workspace/outline/OutlinePanel.tsx
+  s_37ec1c73f173f0::t_131d9c54f8a678 6-7,77
+web/client/src/workspace/preview/PreviewPanel.tsx
+  s_37ec1c73f173f0::t_256d84b3843e82 10,155
+web/client/src/workspace/ui/EmptyArt.tsx
+  s_37ec1c73f173f0::t_8ab01d9dfa70fa 1-88
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0a04be9303412ad61a8a0db41d84a47f60b38e91",
+  "prompts": {},
+  "sessions": {
+    "s_37ec1c73f173f0": {
+      "agent_id": {
+        "tool": "github-copilot",
+        "id": "s_37ec1c73f173f0",
+        "model": "unknown"
+      },
+      "human_author": "Dawood Ali <dawood.ali@example.com>"
+    }
+  }
+}
