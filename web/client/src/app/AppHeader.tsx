@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { BRAND } from '../brand';
+import { PageEnter } from '../motion';
 import { useAuth } from './auth';
 import { Brand } from './Brand';
 import { homeFor } from './nav';
@@ -53,7 +54,9 @@ export function PageShell({ crumbs, children }: { crumbs?: Crumb[]; children: Re
   return (
     <div className="app-shell">
       <AppHeader crumbs={crumbs} />
-      <main className="app-page">{children}</main>
+      <main className="app-page">
+        <PageEnter>{children}</PageEnter>
+      </main>
     </div>
   );
 }

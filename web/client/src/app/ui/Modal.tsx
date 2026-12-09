@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { AnimatePresence, m, spring } from '../../motion';
 import { IconClose } from './icons';
 
 const FOCUSABLE =
@@ -59,10 +60,6 @@ export function Modal({ open, onClose, title, description, children, footer, siz
     };
   }, [open]);
 
-  if (!open) {
-    return null;
-  }
-
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'Escape') {
       e.stopPropagation();
@@ -97,43 +94,56 @@ export function Modal({ open, onClose, title, description, children, footer, siz
   };
 
   return createPortal(
-    <div
-      className="app-modal-backdrop"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget && dismissable) {
-          onClose();
-        }
-      }}
-    >
-      <div
-        ref={dialogRef}
-        className={`app-modal app-modal--${size}`}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={description ? descId : undefined}
-        tabIndex={-1}
-        onKeyDown={onKeyDown}
-      >
-        <div className="app-modal__header">
-          <div>
-            <h2 className="app-modal__title" id={titleId}>
-              {title}
-            </h2>
-            {description && (
-              <p className="app-modal__desc muted" id={descId}>
-                {description}
-              </p>
-            )}
-          </div>
-          <button className="btn btn-ghost btn-icon" onClick={onClose} disabled={!dismissable} aria-label="Close dialog">
-            <IconClose size={16} />
-          </button>
-        </div>
-        <div className="app-modal__body">{children}</div>
-        {footer && <div className="app-modal__footer">{footer}</div>}
-      </div>
-    </div>,
+    <AnimatePresence>
+      {open && (
+        <m.div
+          key="backdrop"
+          className="app-modal-backdrop"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0, transition: { duration: 0.14 } }}
+          transition={{ duration: 0.2 }}
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && dismissable) {
+              onClose();
+            }
+          }}
+        >
+          <m.div
+            ref={dialogRef}
+            initial={{ opacity: 0, y: 18, scale: 0.94 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 10, scale: 0.97, transition: { duration: 0.14 } }}
+            transition={spring}
+            className={`app-modal app-modal--${size}`}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={titleId}
+            aria-describedby={description ? descId : undefined}
+            tabIndex={-1}
+            onKeyDown={onKeyDown}
+          >
+            <div className="app-modal__header">
+              <div>
+                <h2 className="app-modal__title" id={titleId}>
+                  {title}
+                </h2>
+                {description && (
+                  <p className="app-modal__desc muted" id={descId}>
+                    {description}
+                  </p>
+                )}
+              </div>
+              <button className="btn btn-ghost btn-icon" onClick={onClose} disabled={!dismissable} aria-label="Close dialog">
+                <IconClose size={16} />
+              </button>
+            </div>
+            <div className="app-modal__body">{children}</div>
+            {footer && <div className="app-modal__footer">{footer}</div>}
+          </m.div>
+        </m.div>
+      )}
+    </AnimatePresence>,
     document.body,
   );
 }

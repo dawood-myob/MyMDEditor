@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { accountsApi, rememberAccounts, type LinkedAccount } from './accounts';
+import { m, spring } from '../motion';
 import { useAuth } from './auth';
 import { describeError } from './errors';
 import { LinkedAccountsDialog } from './LinkedAccountsDialog';
@@ -156,7 +157,18 @@ export function UserMenu() {
       </button>
 
       {open && (
-        <div id={menuId} ref={menuRef} className="app-usermenu__panel card" role="menu" aria-label="Account" onKeyDown={onMenuKeyDown}>
+        <m.div
+          id={menuId}
+          ref={menuRef}
+          className="app-usermenu__panel card"
+          role="menu"
+          aria-label="Account"
+          onKeyDown={onMenuKeyDown}
+          initial={{ opacity: 0, y: -8, scale: 0.97 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={spring}
+          style={{ transformOrigin: 'top right' }}
+        >
           <div className="app-usermenu__who">
             <span className="app-avatar" aria-hidden="true">
               {initials(name)}
@@ -261,7 +273,7 @@ export function UserMenu() {
           >
             <IconLogout /> Sign out
           </button>
-        </div>
+        </m.div>
       )}
 
       {isCompanyUser && (

@@ -12,19 +12,23 @@ import { AuthProvider } from './app/auth';
 import { ErrorBoundary } from './app/ErrorBoundary';
 import { ThemeProvider } from './app/theme';
 import { ToastProvider } from './app/ui/Toast';
+import { MotionProvider } from './motion';
+import './styles/motion.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <ThemeProvider>
-      <ErrorBoundary>
-        <AuthProvider>
-          <BrowserRouter>
-            <ToastProvider>
-              <App />
-            </ToastProvider>
-          </BrowserRouter>
-        </AuthProvider>
-      </ErrorBoundary>
-    </ThemeProvider>
+    <MotionProvider>
+      <ThemeProvider>
+        <ErrorBoundary>
+          <AuthProvider>
+            <BrowserRouter>
+              <ToastProvider>
+                <App />
+              </ToastProvider>
+            </BrowserRouter>
+          </AuthProvider>
+        </ErrorBoundary>
+      </ThemeProvider>
+    </MotionProvider>
   </StrictMode>,
 );

@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../app/auth';
 import { homeFor } from '../app/nav';
 import { BRAND } from '../brand';
+import { m, Reveal, soft } from '../motion';
 import { HeroGraphic, MemoryModel, StepsFlow, WorkspaceMock } from './graphics';
 import {
   IconAi,
@@ -61,7 +62,7 @@ export default function LandingPage() {
     <SiteLayout>
       <section className="cx-hero">
         <div className="site-container cx-hero__grid">
-          <div className="cx-hero__copy">
+          <m.div className="cx-hero__copy" initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={soft}>
             <p className="site-eyebrow">Organisational memory, written in Markdown</p>
             <h1>
               The living <span className="cx-gradient-text">memory</span> of your organisation.
@@ -89,10 +90,10 @@ export default function LandingPage() {
               <li><IconTick size={16} /> Plain Markdown you own</li>
               <li><IconTick size={16} /> OpenAI, Claude and Microsoft Copilot</li>
             </ul>
-          </div>
-          <div className="cx-hero__art">
+          </m.div>
+          <m.div className="cx-hero__art" initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ ...soft, delay: 0.12 }}>
             <HeroGraphic />
-          </div>
+          </m.div>
         </div>
       </section>
 
@@ -107,18 +108,18 @@ export default function LandingPage() {
             </p>
           </div>
           <div className="cx-trio">
-            <article className="cx-card">
+            <Reveal as="article" className="cx-card">
               <h3>Remember</h3>
               <p>Facts, decisions and procedures are stored once, in a structure everyone understands.</p>
-            </article>
-            <article className="cx-card">
+            </Reveal>
+            <Reveal as="article" className="cx-card" delay={0.08}>
               <h3>Reason</h3>
               <p>Diagrams and written explanations sit together, so the why travels with the what.</p>
-            </article>
-            <article className="cx-card">
+            </Reveal>
+            <Reveal as="article" className="cx-card" delay={0.16}>
               <h3>Reuse</h3>
               <p>Humans and AI agents draw on the same trusted context to build, support and troubleshoot.</p>
-            </article>
+            </Reveal>
           </div>
         </div>
       </section>
@@ -164,12 +165,12 @@ export default function LandingPage() {
             <h2 id="features-title">Everything a team needs to build a lasting memory</h2>
           </div>
           <div className="cx-grid">
-            {FEATURES.map((f) => (
-              <article className="cx-feature" key={f.title}>
+            {FEATURES.map((f, i) => (
+              <Reveal as="article" className="cx-feature" key={f.title} delay={(i % 3) * 0.07}>
                 <span className="cx-feature__icon" aria-hidden="true"><f.icon size={22} /></span>
                 <h3>{f.title}</h3>
                 <p>{f.text}</p>
-              </article>
+              </Reveal>
             ))}
           </div>
         </div>
@@ -182,14 +183,14 @@ export default function LandingPage() {
             <h2 id="uses-title">Built for the way real teams work</h2>
           </div>
           <div className="cx-uses">
-            {USES.map((u) => (
-              <article className="cx-use" key={u.title}>
+            {USES.map((u, i) => (
+              <Reveal as="article" className="cx-use" key={u.title} delay={(i % 2) * 0.07}>
                 <span className="cx-use__icon" aria-hidden="true"><u.icon size={22} /></span>
                 <div>
                   <h3>{u.title}</h3>
                   <p>{u.text}</p>
                 </div>
-              </article>
+              </Reveal>
             ))}
           </div>
         </div>

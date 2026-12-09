@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { api } from '../../api/client';
 import type { SearchHit } from '../../api/types';
+import { m, spring } from '../../motion';
 import { firstMatch } from '../lib/snippet';
 import { describeError } from '../state/useTreeData';
 import { useWorkspace } from '../state/WorkspaceContext';
@@ -156,9 +157,9 @@ export function SearchBox() {
         Ctrl K
       </kbd>
       {showPopup && (
-        <div className="ws-search-popup card" data-testid="search-popup">
+        <m.div className="ws-search-popup card" data-testid="search-popup" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} transition={spring}>
           <SearchResultsView results={results} query={query.trim()} loading={loading} error={error} activeIndex={active} listId={listId} onOpen={choose} onHover={setActive} />
-        </div>
+        </m.div>
       )}
     </div>
   );

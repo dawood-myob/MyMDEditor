@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { m, spring } from '../../motion';
 import EditorPanel from '../editor/EditorPanel';
 import ExplorerPanel from '../explorer/ExplorerPanel';
 import OutlinePanel from '../outline/OutlinePanel';
@@ -74,6 +75,7 @@ export function MobileLayout() {
             className={`ws-mobile-tab${active === t.id ? ' is-active' : ''}`}
             onClick={() => setTab(t.id)}
           >
+            {active === t.id && <m.span layoutId="ws-mobile-pill" className="ws-mobile-pill" transition={spring} />}
             {t.icon}
             <span>{t.label}</span>
           </button>

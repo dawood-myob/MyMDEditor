@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AnimatePresence, m, spring } from '../../motion';
 import { IconAlert, IconCheck, IconClose, IconInfo } from './icons';
 
 export type ToastKind = 'success' | 'error' | 'info';
@@ -67,20 +68,31 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={api}>
       {children}
       <div className="app-toasts" aria-live="polite" aria-relevant="additions">
-        {items.map((t) => (
-          <div key={t.id} className={`app-toast app-toast--${t.kind}`} role={t.kind === 'error' ? 'alert' : 'status'}>
-            <span className="app-toast__icon">
-              {t.kind === 'success' ? <IconCheck size={16} /> : t.kind === 'error' ? <IconAlert size={16} /> : <IconInfo size={16} />}
-            </span>
-            <div className="app-toast__body">
-              {t.title && <strong className="app-toast__title">{t.title}</strong>}
-              <span>{t.message}</span>
-            </div>
-            <button className="btn btn-ghost btn-icon app-toast__close" onClick={() => dismiss(t.id)} aria-label="Dismiss notification">
-              <IconClose size={14} />
-            </button>
-          </div>
-        ))}
+        <AnimatePresence initial={false} mode="popLayout">
+          {items.map((t) => (
+            <m.div
+              key={t.id}
+              layout
+              initial={{ opacity: 0, x: 48, scale: 0.92 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              exit={{ opacity: 0, x: 48, scale: 0.92, transition: { duration: 0.16 } }}
+              transition={spring}
+              className={`app-toast app-toast--${t.kind}`}
+              role={t.kind === 'error' ? 'alert' : 'status'}
+            >
+              <span className="app-toast__icon">
+                {t.kind === 'success' ? <IconCheck size={16} /> : t.kind === 'error' ? <IconAlert size={16} /> : <IconInfo size={16} />}
+              </span>
+              <div className="app-toast__body">
+                {t.title && <strong className="app-toast__title">{t.title}</strong>}
+                <span>{t.message}</span>
+              </div>
+              <button className="btn btn-ghost btn-icon app-toast__close" onClick={() => dismiss(t.id)} aria-label="Dismiss notification">
+                <IconClose size={14} />
+              </button>
+            </m.div>
+          ))}
+        </AnimatePresence>
       </div>
     </ToastContext.Provider>
   );

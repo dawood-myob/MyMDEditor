@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { BRAND } from '../brand';
+import { Reveal } from '../motion';
 import { IconArrowRight, IconExternal, IconLinkedIn } from './icons';
 import { PageHero, SiteLayout } from './SiteLayout';
 
@@ -289,11 +290,11 @@ export function AboutPage() {
         </div>
         <div className="site-container">
           <div className="cx-grid cx-grid--three">
-            {PRINCIPLES.map((p) => (
-              <article className="cx-feature" key={p.title}>
+            {PRINCIPLES.map((p, i) => (
+              <Reveal as="article" className="cx-feature" key={p.title} delay={(i % 3) * 0.07}>
                 <h3>{p.title}</h3>
                 <p>{p.text}</p>
-              </article>
+              </Reveal>
             ))}
           </div>
         </div>

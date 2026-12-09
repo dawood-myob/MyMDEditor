@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AnimatePresence, m, spring } from '../../motion';
 import { IconClose } from './icons';
 
 export type ToastKind = 'info' | 'success' | 'error';
@@ -78,26 +79,37 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={api}>
       {children}
       <div className="ws-toasts" role="region" aria-label="Notifications">
-        {items.map((t) => (
-          <div key={t.id} className={`ws-toast ws-toast-${t.kind}`} role={t.kind === 'error' ? 'alert' : 'status'}>
-            <span className="ws-toast-msg">{t.message}</span>
-            {t.action && (
-              <button
-                type="button"
-                className="btn ws-toast-action"
-                onClick={() => {
-                  t.action?.onSelect();
-                  dismiss(t.id);
-                }}
-              >
-                {t.action.label}
+        <AnimatePresence initial={false} mode="popLayout">
+          {items.map((t) => (
+            <m.div
+              key={t.id}
+              layout
+              initial={{ opacity: 0, x: 48, scale: 0.92 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              exit={{ opacity: 0, x: 48, scale: 0.92, transition: { duration: 0.16 } }}
+              transition={spring}
+              className={`ws-toast ws-toast-${t.kind}`}
+              role={t.kind === 'error' ? 'alert' : 'status'}
+            >
+              <span className="ws-toast-msg">{t.message}</span>
+              {t.action && (
+                <button
+                  type="button"
+                  className="btn ws-toast-action"
+                  onClick={() => {
+                    t.action?.onSelect();
+                    dismiss(t.id);
+                  }}
+                >
+                  {t.action.label}
+                </button>
+              )}
+              <button type="button" className="ws-iconbtn" aria-label="Dismiss notification" onClick={() => dismiss(t.id)}>
+                <IconClose size={14} />
               </button>
-            )}
-            <button type="button" className="ws-iconbtn" aria-label="Dismiss notification" onClick={() => dismiss(t.id)}>
-              <IconClose size={14} />
-            </button>
-          </div>
-        ))}
+            </m.div>
+          ))}
+        </AnimatePresence>
       </div>
     </ToastContext.Provider>
   );

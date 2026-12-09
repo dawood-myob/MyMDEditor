@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { m, spring } from '../../motion';
 import { IconCheck } from './icons';
+
+const menuItemVariants = { hidden: { opacity: 0, x: -8 }, show: { opacity: 1, x: 0 } };
 
 export type MenuEntry =
   | {
@@ -138,13 +141,16 @@ export function MenuPopup({ items, x, y, alignRight, label, onClose }: MenuPopup
   };
 
   return createPortal(
-    <div
+    <m.div
       ref={ref}
       className="ws-menu"
       role="menu"
       aria-label={label}
       tabIndex={-1}
       style={{ left: pos.left, top: pos.top }}
+      initial="hidden"
+      animate="show"
+      variants={{ hidden: { opacity: 0, y: -8 }, show: { opacity: 1, y: 0, transition: { ...spring, staggerChildren: 0.014, delayChildren: 0.02 } } }}
       onKeyDown={onKeyDown}
       onContextMenu={(e) => e.preventDefault()}
     >
@@ -163,8 +169,9 @@ export function MenuPopup({ items, x, y, alignRight, label, onClose }: MenuPopup
 
         const isCheckbox = item.checked !== undefined;
         return (
-          <button
+          <m.button
             key={item.id}
+            variants={menuItemVariants}
             type="button"
             role={isCheckbox ? 'menuitemcheckbox' : 'menuitem'}
             aria-checked={isCheckbox ? item.checked : undefined}
@@ -180,10 +187,10 @@ export function MenuPopup({ items, x, y, alignRight, label, onClose }: MenuPopup
             </span>
             <span className="ws-menu-label">{item.label}</span>
             {item.shortcut && <kbd className="ws-menu-kbd">{item.shortcut}</kbd>}
-          </button>
+          </m.button>
         );
       })}
-    </div>,
+    </m.div>,
     document.body,
   );
 }

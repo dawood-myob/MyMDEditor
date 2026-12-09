@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import type { DashboardData, DashboardDoc } from '../../api/types';
+import { CountUp } from '../../motion';
 import { formatBytes, plural, relativeTime } from '../lib/format';
 import { validateName } from '../lib/names';
 import { useWorkspace } from '../state/WorkspaceContext';
@@ -36,12 +37,12 @@ function Section({ title, icon, hint, children, className }: { title: string; ic
   );
 }
 
-function Stat({ label, value, sub, icon }: { label: string; value: string; sub?: string; icon: ReactNode }) {
+function Stat({ label, value, sub, icon }: { label: string; value: number; sub?: string; icon: ReactNode }) {
   return (
     <li className="dash-stat">
       <span className="dash-stat-icon" aria-hidden="true">{icon}</span>
       <span className="dash-stat-body">
-        <span className="dash-stat-value">{value}</span>
+        <span className="dash-stat-value"><CountUp value={value} format={compact} /></span>
         <span className="dash-stat-label">{label}</span>
         {sub && <span className="dash-stat-sub">{sub}</span>}
       </span>
@@ -236,12 +237,12 @@ export function DashboardView({ onNavigate, onBrowse }: Props) {
             )}
 
             <ul className="dash-stats" aria-label="Summary">
-              <Stat label="Documents" value={compact(data.stats.documents)} sub={data.stats.createdLast7Days ? `${data.stats.createdLast7Days} new this week` : undefined} icon={<IconFile size={18} />} />
-              <Stat label="Folders" value={compact(data.stats.folders)} icon={<IconFolder size={18} />} />
-              <Stat label="Words written" value={compact(data.stats.words)} sub={formatBytes(data.stats.storageBytes)} icon={<IconPulse size={18} />} />
-              <Stat label="Connections" value={compact(data.stats.links)} sub="links between notes" icon={<IconNetwork size={18} />} />
-              <Stat label="Edited this week" value={compact(data.stats.editedLast7Days)} icon={<IconClock size={18} />} />
-              <Stat label="Contributors" value={compact(data.stats.contributorsLast30Days)} sub="last 30 days" icon={<IconTag size={18} />} />
+              <Stat label="Documents" value={data.stats.documents} sub={data.stats.createdLast7Days ? `${data.stats.createdLast7Days} new this week` : undefined} icon={<IconFile size={18} />} />
+              <Stat label="Folders" value={data.stats.folders} icon={<IconFolder size={18} />} />
+              <Stat label="Words written" value={data.stats.words} sub={formatBytes(data.stats.storageBytes)} icon={<IconPulse size={18} />} />
+              <Stat label="Connections" value={data.stats.links} sub="links between notes" icon={<IconNetwork size={18} />} />
+              <Stat label="Edited this week" value={data.stats.editedLast7Days} icon={<IconClock size={18} />} />
+              <Stat label="Contributors" value={data.stats.contributorsLast30Days} sub="last 30 days" icon={<IconTag size={18} />} />
             </ul>
 
             <Section title="Recent work" icon={<IconClock size={16} />} hint={data.recent.length ? 'Latest changes first' : undefined}>

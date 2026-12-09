@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BRAND } from '../../brand';
 import { BrandMark } from '../../app/Brand';
+import { m, spring } from '../../motion';
 import { useTheme } from '../../app/theme';
 import { UserMenu } from '../../app/UserMenu';
 import { AiButton } from '../ai/AiButton';
@@ -73,7 +74,10 @@ export function WorkspaceHeader({ ctl, view }: { ctl: DockController | null; vie
           }}
           data-testid="home-button"
         >
-          <IconHome size={15} /> <span>Dashboard</span>
+          {current === 'dashboard' && <m.span layoutId="ws-viewpill" className="ws-viewpill" transition={spring} />}
+          <span className="ws-viewtab-in">
+            <IconHome size={15} /> <span>Dashboard</span>
+          </span>
         </button>
         <button
           type="button"
@@ -83,7 +87,10 @@ export function WorkspaceHeader({ ctl, view }: { ctl: DockController | null; vie
           onClick={() => bus.emit('browse-files')}
           data-testid="explorer-button"
         >
-          <IconFolder size={15} /> <span>Explorer</span>
+          {current === 'explorer' && <m.span layoutId="ws-viewpill" className="ws-viewpill" transition={spring} />}
+          <span className="ws-viewtab-in">
+            <IconFolder size={15} /> <span>Explorer</span>
+          </span>
         </button>
       </nav>
       <Breadcrumb view={current} />

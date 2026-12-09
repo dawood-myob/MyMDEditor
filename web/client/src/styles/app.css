@@ -154,8 +154,8 @@
 .app-skeleton-row__lines { flex: 1; display: flex; flex-direction: column; gap: 6px; }
 
 /* ---------- Modal ---------- */
-.app-modal-backdrop { position: fixed; inset: 0; z-index: 100; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 16px; overflow-y: auto; background: color-mix(in srgb, var(--text) 42%, transparent); animation: app-fade 0.12s ease-out; }
-.app-modal { width: 100%; min-width: 0; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); animation: app-pop 0.14s ease-out; }
+.app-modal-backdrop { position: fixed; inset: 0; z-index: 100; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 16px; overflow-y: auto; background: color-mix(in srgb, var(--text) 42%, transparent); }
+.app-modal { width: 100%; min-width: 0; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); }
 .app-modal:focus { outline: none; }
 .app-modal--sm { max-width: 420px; }
 .app-modal--md { max-width: 520px; }
@@ -174,7 +174,7 @@
 
 /* ---------- Toasts ---------- */
 .app-toasts { position: fixed; z-index: 200; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; width: 360px; max-width: calc(100vw - 32px); pointer-events: none; }
-.app-toast { pointer-events: auto; display: flex; align-items: flex-start; gap: 10px; padding: 10px 8px 10px 12px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-left-width: 4px; border-radius: var(--radius); box-shadow: var(--shadow); font-size: 13px; animation: app-pop 0.16s ease-out; }
+.app-toast { pointer-events: auto; display: flex; align-items: flex-start; gap: 10px; padding: 10px 8px 10px 12px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-left-width: 4px; border-radius: var(--radius); box-shadow: var(--shadow); font-size: 13px; }
 .app-toast--success { border-left-color: var(--success); }
 .app-toast--success .app-toast__icon { color: var(--success); }
 .app-toast--error { border-left-color: var(--danger); }

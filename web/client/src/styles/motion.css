@@ -1,0 +1,83 @@
+/* Cortexa motion layer: CSS micro-interactions that pair with the Motion framework (src/motion). Imported last. */
+:root {
+  --mo-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --mo-fast: 0.14s;
+  --mo-glow: color-mix(in srgb, var(--accent) 38%, transparent);
+}
+
+/* ---------- buttons ---------- */
+.btn, .ws-iconbtn, .ws-menubtn, .ws-viewtab, .ws-mobile-tab, .app-menuitem, .ws-menu-item {
+  transition: background-color var(--mo-fast) var(--mo-ease), color var(--mo-fast) var(--mo-ease), border-color var(--mo-fast) var(--mo-ease),
+    box-shadow 0.2s var(--mo-ease), transform var(--mo-fast) var(--mo-ease), opacity var(--mo-fast) var(--mo-ease);
+}
+.btn:active:not(:disabled), .ws-iconbtn:active:not(:disabled), .ws-menubtn:active:not(:disabled), .ws-viewtab:active, .ws-mobile-tab:active {
+  transform: scale(0.95);
+  transition-duration: 0.06s;
+}
+.btn:hover:not(:disabled):not(.btn-ghost) { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+
+/* primary: lift, glow and a light sweep */
+.btn-primary { position: relative; overflow: hidden; isolation: isolate; }
+.btn-primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 18px -6px var(--mo-glow); }
+.btn-primary:active:not(:disabled) { transform: translateY(0) scale(0.96); box-shadow: 0 1px 4px -2px var(--mo-glow); }
+.btn-primary::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.28) 50%, transparent 70%);
+  transform: translateX(-120%);
+}
+.btn-primary:hover:not(:disabled)::after { transform: translateX(120%); transition: transform 0.65s var(--mo-ease); }
+
+.ws-iconbtn svg, .btn-icon svg { transition: transform 0.18s var(--mo-ease); }
+.ws-iconbtn:hover:not(:disabled) svg, .btn-icon:hover:not(:disabled) svg { transform: scale(1.12); }
+
+/* ---------- inputs ---------- */
+.input { transition: border-color var(--mo-fast) var(--mo-ease), box-shadow 0.2s var(--mo-ease), background-color var(--mo-fast) var(--mo-ease); }
+.input:focus { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent); }
+
+/* ---------- alerts, auth ---------- */
+.app-alert { animation: mo-alert-in 0.32s var(--mo-ease) backwards; }
+.app-alert--danger { animation: mo-alert-in 0.32s var(--mo-ease) backwards, mo-shake 0.42s 0.1s var(--mo-ease) both; }
+.app-auth-card { animation: mo-card-in 0.5s var(--mo-ease) backwards; }
+@keyframes mo-alert-in { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes mo-card-in { from { opacity: 0; transform: translateY(18px) scale(0.98); } }
+@keyframes mo-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  55% { transform: translateX(4px); }
+  80% { transform: translateX(-2px); }
+}
+
+/* ---------- lists, tabs, menus ---------- */
+.ws-row { transition: background-color var(--mo-fast) var(--mo-ease), border-color var(--mo-fast) var(--mo-ease); }
+.ws-dock .dv-tab { transition: background-color var(--mo-fast) var(--mo-ease), box-shadow 0.2s var(--mo-ease); }
+.ws-dock .dv-tab:hover { background-color: var(--surface-hover); }
+.ws-menu-item:hover:not(.is-disabled) { padding-left: 9px; }
+.ws-menu-item { transition: background-color var(--mo-fast) var(--mo-ease), padding-left 0.12s var(--mo-ease); }
+
+/* ---------- public site ---------- */
+.cx-feature, .cx-use, .cx-card { transition: transform 0.25s var(--mo-ease), border-color 0.2s var(--mo-ease), box-shadow 0.25s var(--mo-ease); }
+/* Motion leaves an inline transform on revealed cards, so the hover lift has to win over it */
+.cx-feature:hover, .cx-use:hover, .cx-card:hover { transform: translateY(-4px) !important; border-color: var(--accent); box-shadow: 0 14px 30px -16px var(--mo-glow); }
+.cx-feature__icon, .cx-use__icon, .cx-step__icon { transition: transform 0.3s var(--mo-ease), background-color 0.2s var(--mo-ease); }
+.cx-feature:hover .cx-feature__icon, .cx-use:hover .cx-use__icon { transform: rotate(-6deg) scale(1.1); }
+.cx-gradient-text { background-size: 200% 100%; animation: mo-shimmer 6s ease-in-out infinite alternate; }
+@keyframes mo-shimmer { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
+
+/* ---------- loading ---------- */
+.app-splash { position: relative; }
+.app-splash__bar { position: fixed; top: 0; left: 0; right: 0; height: 3px; overflow: hidden; background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.app-splash__bar::after {
+  content: ''; position: absolute; top: 0; bottom: 0; width: 40%; border-radius: 3px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2, var(--accent)));
+  animation: mo-bar 1.2s var(--mo-ease) infinite;
+}
+@keyframes mo-bar { from { left: -40%; } to { left: 100%; } }
+.app-splash__logo { filter: drop-shadow(0 6px 18px var(--mo-glow)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .ws-iconbtn, .ws-menubtn, .ws-viewtab, .ws-mobile-tab, .ws-row, .input, .cx-feature, .cx-use, .cx-card { transition: none; }
+  .btn:active:not(:disabled), .ws-iconbtn:active:not(:disabled), .ws-viewtab:active, .ws-mobile-tab:active, .btn-primary:hover:not(:disabled) { transform: none; }
+  .btn-primary::after { display: none; }
+  .app-alert, .app-alert--danger, .app-auth-card, .cx-gradient-text, .app-splash__bar::after { animation: none; }
+  .cx-feature:hover, .cx-use:hover, .cx-card:hover { transform: none !important; }
+}

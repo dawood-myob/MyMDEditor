@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { m, spring } from '../../motion';
 import { IconClose } from './icons';
 
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
@@ -60,9 +61,12 @@ export function Modal({ title, onClose, children, footer, wide, className, initi
   };
 
   return createPortal(
-    <div className="ws-modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div
+    <m.div className="ws-modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <m.div
         ref={ref}
+        initial={{ opacity: 0, y: 18, scale: 0.94 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={spring}
         className={`ws-modal${wide ? ' ws-modal-wide' : ''}${className ? ` ${className}` : ''}`}
         role="dialog"
         aria-modal="true"
@@ -78,8 +82,8 @@ export function Modal({ title, onClose, children, footer, wide, className, initi
         </header>
         <div className="ws-modal-body">{children}</div>
         {footer && <footer className="ws-modal-foot">{footer}</footer>}
-      </div>
-    </div>,
+      </m.div>
+    </m.div>,
     document.body,
   );
 }

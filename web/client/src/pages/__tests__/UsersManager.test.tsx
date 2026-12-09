@@ -112,7 +112,7 @@ describe('UsersManager', () => {
       fireEvent.click(d.getByRole('button', { name: 'Add user' }));
 
       expect(await screen.findByTestId('user-row-new.person')).toBeInTheDocument();
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
       const post = calls.find((c) => c.method === 'POST')!;
       expect(post.url).toBe(`/api/companies/${COMPANY}/users`);
       expect(post.headers['X-Requested-With']).toBe('mdhub');
