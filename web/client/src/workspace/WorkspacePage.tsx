@@ -16,15 +16,27 @@ import { WorkspaceProvider, useWorkspace } from './state/WorkspaceContext';
 
 /** With no document open the dashboard covers the dock, which stays mounted (hidden) so it keeps its real size. */
 function Main({ narrow, userId, focus, onController, ctl }: { narrow: boolean; userId: string; focus: boolean; onController: (c: DockController | null) => void; ctl: DockController | null }) {
-  const { documentId } = useWorkspace();
-  const home = documentId === null;
+  const { documentId, bus } = useWorkspace();
+  const [browse, setBrowse] = useState(false);
+  const home = documentId === null && !browse;
+  useEffect(() => {
+    const offBrowse = bus.on('browse-files', () => {
+      setBrowse(true);
+      ctl?.revealPanel('explorer');
+    });
+    const offHome = bus.on('show-dashboard', () => setBrowse(false));
+    return () => {
+      offBrowse();
+      offHome();
+    };
+  }, [bus, ctl]);
   const revealed = useRef<DockController | null>(null);
   useEffect(() => {
     // a document must never open into a layout that shows no content (editor and preview both hidden)
-    if (!ctl || home || revealed.current === ctl) return;
+    if (!ctl || documentId === null || revealed.current === ctl) return;
     revealed.current = ctl;
     if (!ctl.isVisible('editor') && !ctl.isVisible('preview')) ctl.showPanel('editor');
-  }, [home, ctl]);
+  }, [documentId, ctl]);
   return (
     <main className="ws-main">
       {narrow ? (

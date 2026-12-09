@@ -39,6 +39,16 @@ describe('MindMap', () => {
     expect(onOpen).not.toHaveBeenCalled();
   });
 
+  it('turns the centre node into a browse button only when asked to', () => {
+    const onBrowse = vi.fn();
+    render(<MindMap model={model} links={[]} rootLabel="Acme" onOpen={() => {}} onBrowse={onBrowse} />);
+    expect(screen.queryByRole('img', { name: /Acme/ })).toBeNull();
+    const root = screen.getByRole('button', { name: 'Browse all files in Acme' });
+    fireEvent.click(root);
+    fireEvent.keyDown(root, { key: 'Enter' });
+    expect(onBrowse).toHaveBeenCalledTimes(2);
+  });
+
   it('has zoom controls and a legend', () => {
     render(<MindMap model={model} links={[]} rootLabel="Acme" onOpen={() => {}} />);
     for (const n of ['Zoom in', 'Zoom out', 'Fit map to view']) fireEvent.click(screen.getByRole('button', { name: n }));

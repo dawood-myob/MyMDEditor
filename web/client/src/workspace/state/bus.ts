@@ -29,6 +29,10 @@ export interface BusEvents {
   'ai-focus': void;
   /** run a search from elsewhere (e.g. a dashboard topic) */
   search: string;
+  /** leave the dashboard and show the explorer / dock without opening a document */
+  'browse-files': void;
+  /** return to the dashboard */
+  'show-dashboard': void;
 }
 
 type Handler<T> = (payload: T) => void;

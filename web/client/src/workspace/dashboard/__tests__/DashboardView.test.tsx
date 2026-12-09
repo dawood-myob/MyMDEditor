@@ -169,4 +169,28 @@ describe('DashboardView', () => {
     });
     expect((h.dash as { reload: () => void }).reload).toHaveBeenCalled();
   });
+
+  it('lets everyone browse files: the button and the map centre ask the workspace to show the explorer', () => {
+    const { bus } = setup('viewer', data());
+    let n = 0;
+    bus.on('browse-files', () => n++);
+    fireEvent.click(screen.getByTestId('browse-files'));
+    fireEvent.click(screen.getByRole('button', { name: /Browse all files in/ }));
+    expect(n).toBe(2);
+  });
+
+  it('uses a custom browse handler (mobile tabs)', () => {
+    setup('editor', data());
+    cleanup();
+    const onBrowse = vi.fn();
+    render(
+      <ToastProvider>
+        <DialogProvider>
+          <DashboardView onBrowse={onBrowse} />
+        </DialogProvider>
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByTestId('browse-files'));
+    expect(onBrowse).toHaveBeenCalledOnce();
+  });
 });

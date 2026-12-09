@@ -100,10 +100,12 @@ export function ActivityGrid({ days }: { days: DashboardData['activity'] }) {
 interface Props {
   /** called after something is opened, so a layout with tabs can switch away from the dashboard */
   onNavigate?: () => void;
+  /** how to show the file explorer; defaults to revealing the dock */
+  onBrowse?: () => void;
 }
 
 /** Landing view of the workspace: what changed lately, a summary of the knowledge base and a map of how it hangs together. */
-export function DashboardView({ onNavigate }: Props) {
+export function DashboardView({ onNavigate, onBrowse }: Props) {
   const { user, tree, canEdit, openDocument, bus } = useWorkspace();
   const dialogs = useDialogs();
   const toast = useToast();
@@ -117,6 +119,8 @@ export function DashboardView({ onNavigate }: Props) {
     openDocument(id);
     onNavigate?.();
   };
+
+  const browse = () => (onBrowse ? onBrowse() : bus.emit('browse-files'));
 
   const lastOpened = useMemo(() => {
     for (const id of opened) {
@@ -179,6 +183,7 @@ export function DashboardView({ onNavigate }: Props) {
             <button type="button" className="btn" onClick={reload} disabled={loading} aria-label="Refresh dashboard" title="Refresh">
               <IconRefresh size={15} />
             </button>
+            <button type="button" className="btn" onClick={browse} data-testid="browse-files"><IconFolder size={15} /> Browse files</button>
             {canEdit && (
               <>
                 <button type="button" className="btn" onClick={createFolder}><IconFolderPlus size={15} /> New folder</button>
@@ -259,7 +264,7 @@ export function DashboardView({ onNavigate }: Props) {
             </Section>
 
             <Section title="Knowledge map" icon={<IconNetwork size={16} />} hint="How your documents are organised" className="dash-wide">
-              <MindMap model={tree.model} links={data.links} rootLabel={company} onOpen={open} />
+              <MindMap model={tree.model} links={data.links} rootLabel={company} onOpen={open} onBrowse={browse} />
             </Section>
 
             <div className="dash-cols">

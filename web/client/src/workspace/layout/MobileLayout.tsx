@@ -32,7 +32,7 @@ export function MobileLayout() {
   const last = useRef(documentId);
   const showAi = !!status && (status.available || status.canConfigure);
   const tabs = useMemo(() => {
-    const home: TabDef = { id: 'home', label: 'Home', icon: <IconHome size={18} />, node: <DashboardView onNavigate={() => setTab('editor')} /> };
+    const home: TabDef = { id: 'home', label: 'Home', icon: <IconHome size={18} />, node: <DashboardView onNavigate={() => setTab('editor')} onBrowse={() => setTab('explorer')} /> };
     return [home, ...(showAi ? [...TABS, AI_TAB] : TABS)];
   }, [showAi]);
 

@@ -65,6 +65,8 @@
 .dash-map-edges path.is-dim, .dash-map-links path.is-dim { opacity: 0.08; }
 .dash-node { cursor: pointer; transition: opacity 0.15s; outline: none; }
 .dash-node.is-root { cursor: default; }
+.dash-node.is-root[role='button'] { cursor: pointer; }
+.dash-node.is-root[role='button']:hover .dash-root, .dash-node.is-root[role='button']:focus-visible .dash-root { stroke: var(--text); stroke-width: 3; }
 .dash-node.is-dim { opacity: 0.18; }
 .dash-folder { stroke: var(--surface); stroke-width: 2; }
 .dash-root { stroke: var(--surface); stroke-width: 3; }

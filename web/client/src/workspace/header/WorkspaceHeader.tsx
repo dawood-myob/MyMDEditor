@@ -9,7 +9,7 @@ import type { DockController } from '../layout/DockController';
 import { ViewMenu } from '../layout/ViewMenu';
 import { SearchBox } from '../search/SearchBox';
 import { useWorkspace } from '../state/WorkspaceContext';
-import { IconBook, IconHelp, IconHome, IconMoon, IconSun } from '../ui/icons';
+import { IconBook, IconFolder, IconHelp, IconHome, IconMoon, IconSun } from '../ui/icons';
 import { ShortcutsDialog } from './ShortcutsDialog';
 import { ExportMenu, ImportMenu } from './TransferMenus';
 
@@ -46,7 +46,7 @@ export function Breadcrumb() {
 }
 
 export function WorkspaceHeader({ ctl }: { ctl: DockController | null }) {
-  const { user, documentId, openDocument } = useWorkspace();
+  const { user, documentId, openDocument, bus } = useWorkspace();
   const { theme, toggle } = useTheme();
   const [help, setHelp] = useState(false);
   const company = user.companyName;
@@ -64,11 +64,19 @@ export function WorkspaceHeader({ ctl }: { ctl: DockController | null }) {
         aria-label="Dashboard"
         aria-current={documentId ? undefined : 'page'}
         title="Dashboard"
-        onClick={() => openDocument(null)}
+        onClick={() => {
+          bus.emit('show-dashboard');
+          openDocument(null);
+        }}
         data-testid="home-button"
       >
         <IconHome size={16} />
       </button>
+      {ctl && (
+        <button type="button" className="btn ws-menubtn ws-explorerbtn" title="Show the Explorer to browse folders and documents" onClick={() => bus.emit('browse-files')} data-testid="explorer-button">
+          <IconFolder size={15} /> <span className="ws-menubtn-label">Explorer</span>
+        </button>
+      )}
       <Breadcrumb />
       <SearchBox />
       <div className="ws-header-actions">

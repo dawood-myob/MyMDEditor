@@ -25,10 +25,12 @@ interface Props {
   links: ReadonlyArray<{ from: string; to: string }>;
   rootLabel: string;
   onOpen: (documentId: string) => void;
+  /** when given, the centre node becomes a button that shows the file explorer */
+  onBrowse?: () => void;
 }
 
 /** Radial knowledge map: the company in the middle, folders as branches, documents as leaves, plus links between notes. */
-export function MindMap({ model, links, rootLabel, onOpen }: Props) {
+export function MindMap({ model, links, rootLabel, onOpen, onBrowse }: Props) {
   const [expanded, setExpanded] = useState<Set<string>>(() => autoExpand(model));
   const seeded = useRef(model.documents.size > 0 || model.folders.size > 0);
   const [view, setView] = useState<View>({ x: 0, y: 0, k: 1 });
@@ -109,6 +111,8 @@ export function MindMap({ model, links, rootLabel, onOpen }: Props) {
   const activate = (n: MapNode) => {
     if (n.kind === 'document') {
       onOpen(n.id);
+    } else if (n.kind === 'root') {
+      onBrowse?.();
     } else if (n.kind === 'folder') {
       setExpanded((cur) => {
         const next = new Set(cur);
@@ -228,17 +232,19 @@ export function MindMap({ model, links, rootLabel, onOpen }: Props) {
                   ? `Open ${n.label}`
                   : n.kind === 'folder'
                     ? `${n.label}, folder with ${n.docCount} ${n.docCount === 1 ? 'document' : 'documents'}, ${n.collapsed ? 'closed' : 'open'}`
-                    : n.label;
+                    : onBrowse
+                      ? `Browse all files in ${n.label}`
+                      : n.label;
               return (
                 <g
                   key={n.id}
                   data-node={n.id}
                   className={`dash-node is-${n.kind}${dim ? ' is-dim' : ''}${recent ? ' is-recent' : ''}`}
                   transform={`translate(${n.x} ${n.y})`}
-                  role={n.kind === 'root' ? 'img' : 'button'}
+                  role={n.kind === 'root' && !onBrowse ? 'img' : 'button'}
                   aria-label={name}
                   aria-expanded={n.kind === 'folder' ? !n.collapsed : undefined}
-                  tabIndex={n.kind === 'root' ? undefined : 0}
+                  tabIndex={n.kind === 'root' && !onBrowse ? undefined : 0}
                   onPointerEnter={() => setHot(n.id)}
                   onPointerLeave={() => setHot((h) => (h === n.id ? null : h))}
                   onFocus={() => setHot(n.id)}

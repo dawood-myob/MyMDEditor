@@ -365,6 +365,16 @@ export class DockController {
     this.api.getPanel(id)?.api.close();
   }
 
+  /** Makes a panel actually visible: adds it when hidden, restores it from the rail, leaves a maximised neighbour and brings it to the front. */
+  revealPanel(id: PanelId): void {
+    this.showPanel(id);
+    const panel = this.api.getPanel(id);
+    if (!panel) return;
+    if (this.isMinimized(panel.group.id)) this.restore(panel.group.id);
+    if (this.api.hasMaximizedGroup() && !panel.group.api.isMaximized()) this.api.exitMaximizedGroup();
+    panel.api.setActive();
+  }
+
   togglePanel(id: PanelId): void {
     if (this.isVisible(id)) this.hidePanel(id);
     else this.showPanel(id);
