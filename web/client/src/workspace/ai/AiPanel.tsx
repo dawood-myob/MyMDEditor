@@ -392,6 +392,8 @@ export default function AiPanel() {
               onDismiss={(msg, edit) => chat.setProposal(msg.id, edit.index, 'dismissed')}
               onCopyMessage={(msg) => void copy(plainText(msg))}
               onRegenerate={chat.regenerate}
+              onStop={chat.stop}
+              onContinue={chat.continueAnswer}
             />
           ))
         )}

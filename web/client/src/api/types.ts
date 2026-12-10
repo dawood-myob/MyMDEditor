@@ -76,6 +76,30 @@ export interface AiSettings {
   usage: { requests30d: number; byProvider: Record<string, number> };
 }
 
+export interface AiLogEntry {
+  id: number;
+  at: string;
+  user: string | null;
+  provider: string;
+  model: string;
+  action: string | null;
+  status: 'ok' | 'error' | 'aborted';
+  truncated: boolean;
+  durationMs: number | null;
+  firstTokenMs: number | null;
+  inputTokens: number | null;
+  outputTokens: number | null;
+  inputChars: number;
+  outputChars: number;
+  errorCode: string | null;
+  errorMessage: string | null;
+}
+
+export interface AiLogs {
+  entries: AiLogEntry[];
+  summary: { total: number; ok: number; error: number; aborted: number; truncated: number; avgFirstTokenMs: number | null; avgDurationMs: number | null };
+}
+
 export interface AiStatus {
   available: boolean;
   defaultProvider: AiProviderId | null;

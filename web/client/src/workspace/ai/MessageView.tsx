@@ -1,11 +1,12 @@
 import { memo, useMemo } from 'react';
 import type { ChatMessage } from './chatStore';
 import { QUICK_ACTIONS } from './actions';
+import { Elapsed } from './Elapsed';
 import { editsOf, parseAssistantText, type Segment } from './editProtocol';
 import { MarkdownView } from './MarkdownView';
 import { ProposalCard } from './ProposalCard';
 import { targetTextOf, type ApplyMode } from './applyEdit';
-import { IconAlert, IconCopy, IconRefresh, IconSparkles } from '../ui/icons';
+import { IconAlert, IconCopy, IconRefresh, IconSparkles, IconStop } from '../ui/icons';
 
 export type EditSegment = Extract<Segment, { type: 'edit' }>;
 
@@ -25,6 +26,10 @@ export interface MessageViewProps {
   onDismiss: (message: ChatMessage, edit: EditSegment) => void;
   onCopyMessage: (message: ChatMessage) => void;
   onRegenerate: () => void;
+  /** stops the running request */
+  onStop: () => void;
+  /** keeps writing an answer that was cut off */
+  onContinue: () => void;
 }
 
 const actionLabel = (id: string | undefined) => QUICK_ACTIONS.find((a) => a.id === id)?.label;
@@ -57,6 +62,7 @@ export const MessageView = memo(function MessageView(p: MessageViewProps) {
 
   const hasContent = message.content.trim() !== '';
   const edits = editsOf(segments);
+  const hasCutOff = edits.some((e) => e.cutOff);
   const badge = [p.providerLabel(message.provider), message.model].filter(Boolean).join(' · ');
 
   return (
@@ -76,6 +82,13 @@ export const MessageView = memo(function MessageView(p: MessageViewProps) {
             <span />
             <span />
             <span />
+            <div className="ai-thinking-row">
+              <span className="ai-thinking-label">Working…</span>
+              <Elapsed />
+              <button type="button" className="btn ai-stop-btn" onClick={p.onStop} title="Stop the AI (Esc)">
+                <IconStop size={12} /> Stop
+              </button>
+            </div>
           </div>
         )}
         {!hasContent && !p.streaming && !message.error && <p className="muted">No response was received.</p>}
@@ -88,6 +101,10 @@ export const MessageView = memo(function MessageView(p: MessageViewProps) {
               scope={s.scope}
               content={s.content}
               complete={s.complete}
+              cutOff={s.cutOff}
+              hitLimit={message.truncated}
+              onStop={p.streaming ? p.onStop : undefined}
+              onContinue={p.isLast && !p.streaming ? p.onContinue : undefined}
               target={targetTextOf(s, p.docText, message.context)}
               state={message.proposals?.[String(s.index)]}
               canApply={p.canApply}
@@ -97,6 +114,19 @@ export const MessageView = memo(function MessageView(p: MessageViewProps) {
               onDismiss={() => p.onDismiss(message, s)}
             />
           ),
+        )}
+        {message.truncated && !hasCutOff && !p.streaming && !message.error && (
+          <div className="ai-cutoff-banner" role="status">
+            <IconAlert size={15} />
+            <div className="ai-error-body">
+              <p>The answer reached the length limit and was cut short.</p>
+              {p.isLast && (
+                <button type="button" className="btn" onClick={p.onContinue}>
+                  <IconRefresh size={14} /> Continue
+                </button>
+              )}
+            </div>
+          </div>
         )}
         {message.error && (
           <div className="ai-error" role="alert">

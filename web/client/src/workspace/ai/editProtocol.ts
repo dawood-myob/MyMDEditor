@@ -2,7 +2,7 @@ export type EditScope = 'selection' | 'document' | 'insert';
 
 export type Segment =
   | { type: 'text'; text: string }
-  | { type: 'edit'; scope: EditScope; content: string; complete: boolean; index: number };
+  | { type: 'edit'; scope: EditScope; content: string; complete: boolean; index: number; cutOff?: boolean };
 
 const OPEN_RE = /<mdhub_edit(?:\s+scope\s*=\s*(?:"([^"]*)"|'([^']*)'|([a-z]+)))?\s*>/i;
 const CLOSE = '</mdhub_edit>';
@@ -71,7 +71,8 @@ function unwrapOuterFence(before: string, after: string): [string, string] {
 
 /**
  * Splits assistant output into conversational text and edit proposals. An unterminated block (the closing tag has
- * not streamed in yet) is returned with `complete: false` and whatever content has arrived.
+ * not streamed in yet) is returned with `complete: false` and whatever content has arrived; once streaming has ended
+ * such a block is flagged `cutOff` (the answer stopped early) instead of looking like it is still being drafted.
  */
 export function parseAssistantText(raw: string, opts: { streaming?: boolean } = {}): Segment[] {
   const segments: Segment[] = [];
@@ -104,7 +105,7 @@ export function parseAssistantText(raw: string, opts: { streaming?: boolean } = 
       let content = afterOpen;
       content = content.slice(0, content.length - partialTagSuffix(content, CLOSE));
       pushText(before);
-      segments.push({ type: 'edit', scope, content: trimBlock(content), complete: false, index: index++ });
+      segments.push({ type: 'edit', scope, content: trimBlock(content), complete: false, index: index++, ...(opts.streaming ? {} : { cutOff: true }) });
       break;
     }
 

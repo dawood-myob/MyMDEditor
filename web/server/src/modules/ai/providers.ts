@@ -39,7 +39,7 @@ export interface CompletionParams {
   allowPrivate: boolean;
 }
 
-export type ProviderEvent = { delta: string } | { usage: { inputTokens?: number; outputTokens?: number } };
+export type ProviderEvent = { delta: string } | { usage: { inputTokens?: number; outputTokens?: number } } | { truncated: true };
 
 interface Built {
   url: URL;
@@ -61,7 +61,15 @@ function build(cfg: ResolvedProvider, p: CompletionParams): Built {
     return {
       url: new URL(join(root, '/messages')),
       headers: { ...json, 'x-api-key': cfg.apiKey, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({ model: cfg.model, max_tokens: p.maxTokens, system: p.system, messages: turns, stream: true }),
+      body: JSON.stringify({
+        model: cfg.model,
+        max_tokens: p.maxTokens,
+        system: p.system,
+        messages: turns,
+        stream: true,
+        // Claude 5.x models reason silently for 10-20s before the first word and reject `disabled`; this keeps them answering straight away.
+        ...(/^claude-(sonnet|opus|haiku)-5/.test(cfg.model) ? { thinking: { type: 'between_tools' } } : {}),
+      }),
     };
   }
 
@@ -149,12 +157,15 @@ export async function* streamCompletion(cfg: ResolvedProvider, p: CompletionPara
         }
         if (j.type === 'content_block_delta' && j.delta?.type === 'text_delta' && typeof j.delta.text === 'string') yield { delta: j.delta.text };
         else if (j.type === 'message_start' && j.message?.usage) yield { usage: { inputTokens: j.message.usage.input_tokens } };
-        else if (j.type === 'message_delta' && j.usage) yield { usage: { outputTokens: j.usage.output_tokens } };
-        else if (j.type === 'message_stop') return;
+        else if (j.type === 'message_delta') {
+          if (j.delta?.stop_reason === 'max_tokens') yield { truncated: true };
+          if (j.usage) yield { usage: { outputTokens: j.usage.output_tokens } };
+        } else if (j.type === 'message_stop') return;
       } else {
         if (j.error) throw new AiError('ai_upstream', scrub(String(j.error.message ?? 'The provider reported an error.'), cfg.apiKey).slice(0, 300));
         const text = j.choices?.[0]?.delta?.content;
         if (typeof text === 'string' && text) yield { delta: text };
+        if (j.choices?.[0]?.finish_reason === 'length') yield { truncated: true };
         if (j.usage) yield { usage: { inputTokens: j.usage.prompt_tokens, outputTokens: j.usage.completion_tokens } };
       }
     }

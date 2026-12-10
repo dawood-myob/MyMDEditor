@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { diffLines, diffStats } from '../lib/diff';
-import { IconCheck, IconCopy } from '../ui/icons';
+import { IconAlert, IconCheck, IconCopy, IconRefresh, IconStop } from '../ui/icons';
 import type { ProposalState } from './chatStore';
 import { DiffView } from './DiffView';
+import { Elapsed } from './Elapsed';
 import type { EditScope } from './editProtocol';
 import type { ApplyMode } from './applyEdit';
 import { MarkdownView } from './MarkdownView';
@@ -18,6 +19,14 @@ export interface ProposalCardProps {
   content: string;
   /** false while the closing tag has not streamed in yet */
   complete: boolean;
+  /** the answer ended before the closing tag arrived (length limit or stopped): the change is unusable as is */
+  cutOff?: boolean;
+  /** why it was cut off, to word the notice */
+  hitLimit?: boolean;
+  /** stops the running request (drafting state) */
+  onStop?: () => void;
+  /** asks the model to carry on writing (cut-off state; only offered when it is the latest answer) */
+  onContinue?: () => void;
   /** text the proposal replaces right now ('' for inserts) */
   target: string;
   state?: ProposalState;
@@ -36,6 +45,36 @@ export function ProposalCard(p: ProposalCardProps) {
   const stats = useMemo(() => diffStats(lines), [lines]);
   const scopeLabel = SCOPE_LABEL[p.scope];
 
+  if (!p.complete && p.cutOff) {
+    const tail = p.content.split('\n').slice(-6).join('\n');
+    return (
+      <section className="ai-proposal is-cutoff" aria-label="Answer cut off" data-testid="ai-cutoff">
+        <header className="ai-proposal-head">
+          <span className="ai-proposal-title">
+            <IconAlert size={14} />
+            {p.hitLimit ? 'Cut off at the length limit' : 'Stopped before it finished'}
+          </span>
+          <span className="ai-proposal-scope">{scopeLabel}</span>
+        </header>
+        <p className="ai-cutoff-note">This change is incomplete, so it can't be applied yet. Continue to let the AI finish it, or copy what was written so far.</p>
+        <pre className="ai-proposal-live">{tail || ' '}</pre>
+        <div className="ai-proposal-actions">
+          {p.onContinue && (
+            <button type="button" className="btn btn-primary" onClick={p.onContinue}>
+              <IconRefresh size={14} /> Continue
+            </button>
+          )}
+          <button type="button" className="btn" onClick={p.onCopy}>
+            <IconCopy size={14} /> Copy so far
+          </button>
+          <button type="button" className="btn btn-ghost" onClick={p.onDismiss}>
+            Dismiss
+          </button>
+        </div>
+      </section>
+    );
+  }
+
   if (!p.complete) {
     const tail = p.content.split('\n').slice(-8).join('\n');
     return (
@@ -50,6 +89,12 @@ export function ProposalCard(p: ProposalCardProps) {
             Drafting changes…
           </span>
           <span className="ai-proposal-scope">{scopeLabel}</span>
+          <Elapsed />
+          {p.onStop && (
+            <button type="button" className="btn ai-stop-btn" onClick={p.onStop} title="Stop the AI (Esc)">
+              <IconStop size={12} /> Stop
+            </button>
+          )}
         </header>
         <pre className="ai-proposal-live">{tail || ' '}</pre>
       </section>

@@ -73,6 +73,25 @@ describe('AdminAiPage', () => {
     expect(screen.getByRole('link', { name: /Users/ })).toHaveAttribute('href', '/admin/users');
   });
 
+  it('lets admins review recent AI requests (timing, outcome, errors) on demand', async () => {
+    const at = new Date(Date.now() - 2 * 60_000).toISOString();
+    const entry = { id: 1, at, user: 'editor', provider: 'anthropic', model: 'claude-sonnet-5-5', action: null, status: 'ok', truncated: true, durationMs: 31800, firstTokenMs: 1200, inputTokens: 900, outputTokens: 4096, inputChars: 4000, outputChars: 9000, errorCode: null, errorMessage: null };
+    const failed = { ...entry, id: 2, status: 'error', truncated: false, firstTokenMs: null, outputTokens: null, errorCode: 'ai_timeout', errorMessage: 'The provider took too long to respond.' };
+    const mock = installFetch(routes(makeUser('admin'), {
+      'GET /api/ai/logs?limit=50': { body: { entries: [failed, entry], summary: { total: 2, ok: 1, error: 1, aborted: 0, truncated: 1, avgFirstTokenMs: 1200, avgDurationMs: 31800 } } },
+    }));
+    renderWithProviders(<App />, { route: '/admin/ai' });
+    const log = await screen.findByTestId('ai-log');
+    expect(mock.calls.some((c) => c.url.includes('/api/ai/logs'))).toBe(false);
+
+    fireEvent.click(within(log).getByText('Recent AI requests'));
+    expect(await within(log).findByText('The provider took too long to respond.')).toBeInTheDocument();
+    expect(within(log).getByText('Failed')).toBeInTheDocument();
+    expect(within(log).getByText('Cut off')).toBeInTheDocument();
+    expect(log).toHaveTextContent('2 requests, 1 failed, 1 cut off');
+    expect(log).toHaveTextContent('avg first word 1.2s');
+  });
+
   it('is only available to company admins', async () => {
     for (const role of ['editor', 'viewer'] as const) {
       installFetch(routes(makeUser(role)));

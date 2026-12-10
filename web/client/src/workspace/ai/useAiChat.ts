@@ -6,11 +6,18 @@ import { streamChat, type ChatRequest } from './stream';
 
 export const MAX_INPUT_CHARS = 8000;
 const SAVE_DEBOUNCE_MS = 500;
+const CONTINUE_PROMPT =
+  'Your previous answer stopped before it was finished. Continue exactly where it stopped, without repeating anything already written. If you were inside an <mdhub_edit> block, carry on inside it and close it with </mdhub_edit>.';
 
 export interface SendOptions {
   action?: AiAction;
   /** send the live editor selection with the request (default true when there is one) */
   useSelection?: boolean;
+}
+
+interface RunOptions extends SendOptions {
+  /** the unfinished assistant message to keep writing into (its hidden follow-up prompt is not shown) */
+  resume?: ChatMessage;
 }
 
 export interface EditorContext {
@@ -30,6 +37,8 @@ export interface AiChat {
   setProvider: (p: AiProviderId) => void;
   send: (text: string, opts?: SendOptions) => void;
   stop: () => void;
+  /** keep writing an answer that was cut off or stopped, into the same message */
+  continueAnswer: () => void;
   regenerate: () => void;
   clear: () => void;
   setProposal: (messageId: string, index: number, state: ProposalState | null) => void;
@@ -109,14 +118,15 @@ export function useAiChat(userId: string, ctx: EditorContext, status: AiStatus |
   );
 
   const run = useCallback(
-    (base: ChatMessage[], userMsg: ChatMessage, opts: SendOptions) => {
+    (base: ChatMessage[], userMsg: ChatMessage, opts: RunOptions) => {
       const c = ctxRef.current;
-      const selection = opts.useSelection === false ? null : c.selection();
+      const resumed = opts.resume;
+      const selection = resumed ? (resumed.context?.selection ?? null) : opts.useSelection === false ? null : c.selection();
       const documentText = c.documentText();
-      const context: MessageContext = { documentId: c.documentId, selection };
-      const user: ChatMessage = { ...userMsg, context };
+      const context: MessageContext = resumed?.context ?? { documentId: c.documentId, selection };
+      const user: ChatMessage = resumed ? userMsg : { ...userMsg, context };
       // the answer keeps the context it was written for: proposals are diffed and applied against it
-      const assistant: ChatMessage = { id: newId(), role: 'assistant', content: '', createdAt: Date.now(), context };
+      const assistant: ChatMessage = resumed ? { ...resumed, truncated: false, error: null } : { id: newId(), role: 'assistant', content: '', createdAt: Date.now(), context };
       const history = trimHistory([...base, user]);
 
       const req: ChatRequest = { messages: history };
@@ -131,7 +141,7 @@ export function useAiChat(userId: string, ctx: EditorContext, status: AiStatus |
       abortRef.current = ctrl;
       setNotConfigured(false);
       setStreaming(true);
-      update(() => [...base, user, assistant]);
+      update(() => (resumed ? base.map((m) => (m.id === assistant.id ? assistant : m)) : [...base, user, assistant]));
 
       let pending = '';
       let timer: number | null = null;
@@ -158,6 +168,11 @@ export function useAiChat(userId: string, ctx: EditorContext, status: AiStatus |
         onDelta: (text) => {
           pending += text;
           if (timer === null) timer = window.setTimeout(flush, 40);
+        },
+        onTruncated: () => {
+          if (timer !== null) window.clearTimeout(timer);
+          flush();
+          update((list) => list.map((m) => (m.id === assistant.id ? { ...m, truncated: true } : m)));
         },
       })
         .then(() => finish({}))
@@ -191,6 +206,14 @@ export function useAiChat(userId: string, ctx: EditorContext, status: AiStatus |
   );
 
   const stop = useCallback(() => abortRef.current?.abort(), []);
+
+  const continueAnswer = useCallback(() => {
+    if (abortRef.current) return;
+    const list = messagesRef.current;
+    const last = list[list.length - 1];
+    if (!last || last.role !== 'assistant' || last.content.trim() === '') return;
+    run(list, { id: newId(), role: 'user', content: CONTINUE_PROMPT, createdAt: Date.now() }, { resume: last });
+  }, [run]);
 
   const regenerate = useCallback(() => {
     if (abortRef.current) return;
@@ -226,5 +249,5 @@ export function useAiChat(userId: string, ctx: EditorContext, status: AiStatus |
     [update],
   );
 
-  return { messages, streaming, provider, setProvider, send, stop, regenerate, clear, setProposal, notConfigured };
+  return { messages, streaming, provider, setProvider, send, stop, continueAnswer, regenerate, clear, setProposal, notConfigured };
 }

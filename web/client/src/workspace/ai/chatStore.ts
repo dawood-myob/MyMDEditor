@@ -17,6 +17,8 @@ export interface ChatMessage {
   provider?: string;
   model?: string;
   error?: { code: string; message: string } | null;
+  /** the provider stopped because the reply hit the output-length limit */
+  truncated?: boolean;
   context?: MessageContext;
   /** state of each edit proposal in an assistant message, keyed by the proposal index */
   proposals?: Record<string, ProposalState>;
@@ -54,6 +56,10 @@ function sanitize(raw: unknown): ChatMessage | null {
 
   if (typeof raw.model === 'string') {
     msg.model = raw.model;
+  }
+
+  if (raw.truncated === true) {
+    msg.truncated = true;
   }
 
   if (isRecord(raw.error) && typeof raw.error.code === 'string') {

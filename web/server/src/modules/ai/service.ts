@@ -91,7 +91,32 @@ export interface PreparedChat {
   companyId: string;
   userId: string;
   inputChars: number;
+  action: string | null;
   release(): void;
+}
+
+export interface AiLogEntry {
+  id: number;
+  at: string;
+  user: string | null;
+  provider: string;
+  model: string;
+  action: string | null;
+  status: 'ok' | 'error' | 'aborted';
+  truncated: boolean;
+  durationMs: number | null;
+  firstTokenMs: number | null;
+  inputTokens: number | null;
+  outputTokens: number | null;
+  inputChars: number;
+  outputChars: number;
+  errorCode: string | null;
+  errorMessage: string | null;
+}
+
+export interface AiLogs {
+  entries: AiLogEntry[];
+  summary: { total: number; ok: number; error: number; aborted: number; truncated: number; avgFirstTokenMs: number | null; avgDurationMs: number | null };
 }
 
 export interface TestResult {
@@ -443,6 +468,7 @@ export class AiService {
       companyId,
       userId,
       inputChars: system.length + messages.reduce((n, m) => n + m.content.length, 0),
+      action: req.action ?? null,
       release: () => {
         if (released) return;
         released = true;
@@ -456,9 +482,13 @@ export class AiService {
   /** Server-sent-events body for a prepared chat. Upstream failures are reported as an `error` event. */
   async *run(p: PreparedChat, signal: AbortSignal): AsyncGenerator<string> {
     const timeoutSignal = AbortSignal.timeout(this.ctx.config.ai.timeoutSeconds * 1000);
+    const startedAt = Date.now();
+    let firstTokenMs: number | null = null;
     let outputChars = 0;
     let status: 'ok' | 'error' | 'aborted' = 'ok';
     let usage: { inputTokens?: number; outputTokens?: number } = {};
+    let truncated = false;
+    let failure: { code: string; message: string } | null = null;
     try {
       yield sse('meta', { provider: p.cfg.provider, model: p.cfg.model });
       for await (const ev of streamCompletion(p.cfg, {
@@ -470,41 +500,152 @@ export class AiService {
         allowPrivate: this.ctx.config.ai.allowPrivateEndpoints,
       })) {
         if ('delta' in ev) {
+          firstTokenMs ??= Date.now() - startedAt;
           outputChars += ev.delta.length;
           yield sse('delta', { text: ev.delta });
-        } else usage = { ...usage, ...ev.usage };
+        } else if ('truncated' in ev) truncated = true;
+        else usage = { ...usage, ...ev.usage };
       }
-      yield sse('done', Object.keys(usage).length > 0 ? { usage } : {});
+      yield sse('done', { ...(Object.keys(usage).length > 0 ? { usage } : {}), ...(truncated ? { truncated: true } : {}) });
     } catch (e) {
       if (signal.aborted) status = 'aborted';
       else {
         status = 'error';
         const err = e instanceof AiError ? e : new AiError('ai_upstream', 'The AI request failed.');
         if (!(e instanceof AiError)) this.ctx.log.warn({ err: e }, 'ai chat failed');
+        failure = { code: err.code, message: err.message };
         yield sse('error', { code: err.code, message: err.message });
       }
     } finally {
       p.release();
-      this.recordUsage(p, status, outputChars);
+      this.recordUsage(p, { status, outputChars, usage, truncated, failure, firstTokenMs, durationMs: Date.now() - startedAt });
     }
   }
 
-  private recordUsage(p: PreparedChat, status: string, outputChars: number): void {
+  private recordUsage(
+    p: PreparedChat,
+    r: {
+      status: 'ok' | 'error' | 'aborted';
+      outputChars: number;
+      usage: { inputTokens?: number; outputTokens?: number };
+      truncated: boolean;
+      failure: { code: string; message: string } | null;
+      firstTokenMs: number | null;
+      durationMs: number;
+    },
+  ): void {
+    // Prompts and answers are never logged: only timing, size and outcome, so the log is safe to review.
+    const fields = {
+      companyId: p.companyId,
+      userId: p.userId,
+      provider: p.cfg.provider,
+      model: p.cfg.model,
+      action: p.action,
+      status: r.status,
+      truncated: r.truncated,
+      durationMs: r.durationMs,
+      firstTokenMs: r.firstTokenMs,
+      inputTokens: r.usage.inputTokens ?? null,
+      outputTokens: r.usage.outputTokens ?? null,
+      inputChars: p.inputChars,
+      outputChars: r.outputChars,
+      errorCode: r.failure?.code ?? null,
+    };
+    const slow = (r.firstTokenMs ?? r.durationMs) > 15_000;
+    if (r.status === 'error' || r.truncated || slow) this.ctx.log.warn(fields, r.status === 'error' ? 'ai chat error' : r.truncated ? 'ai chat truncated at the output limit' : 'ai chat slow');
+    else this.ctx.log.info(fields, 'ai chat');
     try {
       this.ctx.db.run(
-        'INSERT INTO ai_usage (company_id, user_id, provider, model, status, input_chars, output_chars, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        `INSERT INTO ai_usage (company_id, user_id, provider, model, status, input_chars, output_chars, created_at,
+           action, duration_ms, first_token_ms, input_tokens, output_tokens, truncated, error_code, error_message)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         p.companyId,
         p.userId,
         p.cfg.provider,
         p.cfg.model,
-        status,
+        r.status,
         p.inputChars,
-        outputChars,
+        r.outputChars,
         nowIso(),
+        p.action,
+        r.durationMs,
+        r.firstTokenMs,
+        r.usage.inputTokens ?? null,
+        r.usage.outputTokens ?? null,
+        r.truncated ? 1 : 0,
+        r.failure?.code ?? null,
+        r.failure?.message ?? null,
       );
       this.ctx.db.run('DELETE FROM ai_usage WHERE company_id = ? AND created_at < ?', p.companyId, new Date(Date.now() - 90 * 86_400_000).toISOString());
     } catch (e) {
       this.ctx.log.warn({ err: e }, 'could not record ai usage');
     }
+  }
+
+  /** Recent AI requests for a company (newest first) plus 30-day totals, for the admin log view. */
+  getLogs(companyId: string, limit = 50): AiLogs {
+    const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
+    const rows = this.ctx.db.all<{
+      id: number;
+      created_at: string;
+      username: string | null;
+      provider: string;
+      model: string;
+      action: string | null;
+      status: string;
+      truncated: number;
+      duration_ms: number | null;
+      first_token_ms: number | null;
+      input_tokens: number | null;
+      output_tokens: number | null;
+      input_chars: number;
+      output_chars: number;
+      error_code: string | null;
+      error_message: string | null;
+    }>(
+      `SELECT a.id, a.created_at, u.username, a.provider, a.model, a.action, a.status, a.truncated, a.duration_ms, a.first_token_ms,
+              a.input_tokens, a.output_tokens, a.input_chars, a.output_chars, a.error_code, a.error_message
+         FROM ai_usage a LEFT JOIN users u ON u.id = a.user_id
+        WHERE a.company_id = ? ORDER BY a.id DESC LIMIT ?`,
+      companyId,
+      Math.min(Math.max(1, Math.floor(limit)), 200),
+    );
+    const s = this.ctx.db.get<{ total: number; ok: number; error: number; aborted: number; truncated: number; ft: number | null; dur: number | null }>(
+      `SELECT COUNT(*) AS total,
+              COALESCE(SUM(status = 'ok'), 0) AS ok, COALESCE(SUM(status = 'error'), 0) AS error, COALESCE(SUM(status = 'aborted'), 0) AS aborted,
+              COALESCE(SUM(truncated), 0) AS truncated, AVG(first_token_ms) AS ft, AVG(duration_ms) AS dur
+         FROM ai_usage WHERE company_id = ? AND created_at >= ?`,
+      companyId,
+      since,
+    );
+    return {
+      entries: rows.map((r) => ({
+        id: r.id,
+        at: r.created_at,
+        user: r.username,
+        provider: r.provider,
+        model: r.model,
+        action: r.action,
+        status: r.status as AiLogEntry['status'],
+        truncated: r.truncated === 1,
+        durationMs: r.duration_ms,
+        firstTokenMs: r.first_token_ms,
+        inputTokens: r.input_tokens,
+        outputTokens: r.output_tokens,
+        inputChars: r.input_chars,
+        outputChars: r.output_chars,
+        errorCode: r.error_code,
+        errorMessage: r.error_message,
+      })),
+      summary: {
+        total: s?.total ?? 0,
+        ok: s?.ok ?? 0,
+        error: s?.error ?? 0,
+        aborted: s?.aborted ?? 0,
+        truncated: s?.truncated ?? 0,
+        avgFirstTokenMs: s?.ft == null ? null : Math.round(s.ft),
+        avgDurationMs: s?.dur == null ? null : Math.round(s.dur),
+      },
+    };
   }
 }

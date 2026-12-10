@@ -111,8 +111,8 @@ export function loadConfig(env: Env = process.env): Config {
     ai: {
       secretKey: env.MDHUB_SECRET_KEY || null,
       rateLimitPerMin: num(env.AI_RATE_LIMIT_PER_MIN, 20, 1),
-      maxOutputTokens: num(env.AI_MAX_OUTPUT_TOKENS, 4096, 16),
-      timeoutSeconds: num(env.AI_TIMEOUT_SECONDS, 120, 5),
+      maxOutputTokens: num(env.AI_MAX_OUTPUT_TOKENS, 16384, 16),
+      timeoutSeconds: num(env.AI_TIMEOUT_SECONDS, 300, 5),
       allowPrivateEndpoints: bool(env.AI_ALLOW_PRIVATE_ENDPOINTS, false),
     },
     api: {

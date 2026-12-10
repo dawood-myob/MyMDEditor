@@ -212,6 +212,20 @@ CREATE INDEX ix_api_audit_company ON api_audit (company_id, id);
 CREATE INDEX ix_api_audit_client ON api_audit (client_pk, id);
 `,
   },
+  {
+    id: 5,
+    name: 'ai_request_log',
+    sql: `
+ALTER TABLE ai_usage ADD COLUMN action TEXT;
+ALTER TABLE ai_usage ADD COLUMN duration_ms INTEGER;
+ALTER TABLE ai_usage ADD COLUMN first_token_ms INTEGER;
+ALTER TABLE ai_usage ADD COLUMN input_tokens INTEGER;
+ALTER TABLE ai_usage ADD COLUMN output_tokens INTEGER;
+ALTER TABLE ai_usage ADD COLUMN truncated INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE ai_usage ADD COLUMN error_code TEXT;
+ALTER TABLE ai_usage ADD COLUMN error_message TEXT;
+`,
+  },
 ];
 
 export function migrate(db: Db): number {

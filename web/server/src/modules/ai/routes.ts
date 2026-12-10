@@ -65,6 +65,12 @@ export function aiRoutes(ctx: AppContext, svc: AiService) {
       return svc.getSettings(companyId);
     });
 
+    app.get('/api/ai/logs', async (req) => {
+      const { companyId } = requireCompanyAdmin(req);
+      const { limit } = parse(z.object({ limit: z.coerce.number().int().min(1).max(200).default(50) }), req.query);
+      return svc.getLogs(companyId, limit);
+    });
+
     app.put('/api/ai/settings', async (req) => {
       const { companyId } = requireCompanyAdmin(req);
       return svc.updateSettings(companyId, parse(settingsBody, req.body));

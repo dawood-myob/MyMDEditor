@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AiStatus } from '../../../api/types';
@@ -146,6 +146,69 @@ describe('AiPanel', () => {
     expect(s.signal()!.aborted).toBe(true);
     await waitFor(() => expect(screen.getByLabelText('Send message')).toBeInTheDocument());
     expect(screen.getByTestId('ai-msg-assistant')).toHaveTextContent('Partial');
+  });
+
+  it('shows elapsed time and a Stop button while waiting for the first word, and Stop cancels the request', async () => {
+    const s = controlledStream();
+    setup('editor', readyStatus());
+    await ask('Hello?');
+    await waitFor(() => expect(s.signal()).toBeDefined());
+    const thinking = await screen.findByRole('status', { name: 'The AI is thinking' });
+    expect(thinking).toHaveTextContent(/\d+s/);
+    fireEvent.click(within(thinking).getByRole('button', { name: /Stop/ }));
+    expect(s.signal()!.aborted).toBe(true);
+    await waitFor(() => expect(screen.getByLabelText('Send message')).toBeInTheDocument());
+    expect(screen.queryByRole('status', { name: 'The AI is thinking' })).toBeNull();
+  });
+
+  it('never leaves a cut-off edit stuck on "Drafting changes", and Continue finishes it in the same message', async () => {
+    const s = controlledStream();
+    setup('editor', readyStatus());
+    await ask('Write the whole doc');
+    await waitFor(() => expect(s.signal()).toBeDefined());
+    await act(async () => {
+      s.push(sse('delta', { text: 'Sure.\n<mdhub_edit scope="insert">\n## Part one\n\nHalf of the te' }));
+    });
+    expect(await screen.findByLabelText('Drafting changes')).toBeInTheDocument();
+    await act(async () => {
+      s.push(sse('done', { truncated: true }));
+      s.end();
+    });
+    const cut = await screen.findByTestId('ai-cutoff');
+    expect(cut).toHaveTextContent('Cut off at the length limit');
+    expect(screen.queryByLabelText('Drafting changes')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Insert at cursor' })).toBeNull();
+
+    const second = controlledStream();
+    fireEvent.click(within(cut).getByRole('button', { name: /Continue/ }));
+    await waitFor(() => expect(second.signal()).toBeDefined());
+    const sent = second.body().messages as { role: string; content: string }[];
+    expect(sent.at(-2)).toMatchObject({ role: 'assistant' });
+    expect(sent.at(-2)!.content).toContain('Half of the te');
+    expect(sent.at(-1)!.role).toBe('user');
+    await act(async () => {
+      second.push(sse('delta', { text: 'xt\n</mdhub_edit>' }));
+      second.push(sse('done', {}));
+      second.end();
+    });
+    await screen.findByTestId('ai-proposal');
+    expect(screen.queryByTestId('ai-cutoff')).toBeNull();
+    expect(screen.getAllByTestId('ai-msg-assistant')).toHaveLength(1);
+    expect(screen.getAllByTestId('ai-msg-user')).toHaveLength(1);
+  });
+
+  it('offers Continue when plain text hits the length limit', async () => {
+    const s = controlledStream();
+    setup('editor', readyStatus());
+    await ask('Essay');
+    await waitFor(() => expect(s.signal()).toBeDefined());
+    await act(async () => {
+      s.push(sse('delta', { text: 'First paragraph and then' }));
+      s.push(sse('done', { truncated: true }));
+      s.end();
+    });
+    const banner = (await screen.findByText(/reached the length limit/)).closest('.ai-cutoff-banner') as HTMLElement;
+    expect(within(banner).getByRole('button', { name: /Continue/ })).toBeInTheDocument();
   });
 
   it('Escape stops a running response', async () => {

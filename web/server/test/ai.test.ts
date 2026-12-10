@@ -19,6 +19,7 @@ class FakeLlm {
   seen: Seen[] = [];
   status = 200;
   hold = false;
+  truncate = false;
   closedEarly = 0;
   private server = http.createServer((req, res) => {
     const chunks: Buffer[] = [];
@@ -50,6 +51,13 @@ class FakeLlm {
       send('Hello ');
       if (this.hold) return; // keep the stream open until the client goes away
       send('world');
+      if (this.truncate) {
+        res.write(
+          anthropic
+            ? `event: message_delta\ndata: ${JSON.stringify({ type: 'message_delta', delta: { stop_reason: 'max_tokens' }, usage: { output_tokens: 9 } })}\n\n`
+            : `data: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: 'length' }] })}\n\n`,
+        );
+      }
       res.end(anthropic ? 'event: message_stop\ndata: {"type":"message_stop"}\n\n' : 'data: [DONE]\n\n');
     });
   });
@@ -328,6 +336,57 @@ describe('AI assistant API', () => {
     const err = ev.find((e) => e.event === 'error');
     expect(err?.data.code).toBe('ai_rate_limited');
     expect(r.text).not.toContain('sk-secret-key-123456');
+  });
+
+  it('turns off silent thinking for Claude 5 models only', async () => {
+    await configure(T.admin, 'anthropic', { model: 'claude-sonnet-5-5' });
+    llm.seen.length = 0;
+    await T.editor.post('/api/ai/chat', { provider: 'anthropic', messages: [{ role: 'user', content: 'Hi' }] });
+    expect(llm.seen[0]!.body.thinking).toEqual({ type: 'between_tools' });
+    await configure(T.admin, 'anthropic', { model: 'claude-haiku-4-5' });
+    llm.seen.length = 0;
+    await T.editor.post('/api/ai/chat', { provider: 'anthropic', messages: [{ role: 'user', content: 'Hi' }] });
+    expect(llm.seen[0]!.body.thinking).toBeUndefined();
+  });
+
+  it.each([['anthropic'], ['openai']])('flags an answer cut off at the output limit (%s)', async (provider) => {
+    await configure(T.admin, provider, { model: 'test-model' });
+    llm.truncate = true;
+    const r = await T.editor.post('/api/ai/chat', { provider, messages: [{ role: 'user', content: 'Write a lot' }] });
+    llm.truncate = false;
+    const done = parseSse(r.text).find((e) => e.event === 'done');
+    expect(done?.data.truncated).toBe(true);
+    await waitFor(() => env.ctx.db.get<{ n: number }>('SELECT COUNT(*) AS n FROM ai_usage WHERE provider = ? AND truncated = 1', provider)?.n === 1);
+  });
+
+  it('does not flag normal answers as truncated', async () => {
+    const r = await T.editor.post('/api/ai/chat', { provider: 'openai', messages: [{ role: 'user', content: 'Hi' }] });
+    expect(parseSse(r.text).find((e) => e.event === 'done')?.data.truncated).toBeUndefined();
+  });
+
+  it('logs timing, outcome and errors (never the prompt) for admins to review', async () => {
+    llm.status = 500;
+    await T.editor.post('/api/ai/chat', { provider: 'openai', action: 'improve', messages: [{ role: 'user', content: 'TOP-SECRET-PROMPT' }] });
+    llm.status = 200;
+    await T.editor.post('/api/ai/chat', { provider: 'openai', messages: [{ role: 'user', content: 'Hi' }] });
+    await waitFor(() => (env.ctx.db.get<{ n: number }>("SELECT COUNT(*) AS n FROM ai_usage WHERE status = 'error' AND action = 'improve'")?.n ?? 0) >= 1);
+    const r = await T.admin.get('/api/ai/logs?limit=10');
+    expect(r.status).toBe(200);
+    const [latest, failed] = r.json.entries;
+    expect(latest).toMatchObject({ status: 'ok', provider: 'openai', truncated: false });
+    expect(typeof latest.durationMs).toBe('number');
+    expect(typeof latest.firstTokenMs).toBe('number');
+    expect(latest.user).toBeTruthy();
+    expect(failed).toMatchObject({ status: 'error', action: 'improve', errorCode: 'ai_upstream' });
+    expect(failed.errorMessage).not.toContain('sk-secret-key-123456');
+    expect(JSON.stringify(r.json)).not.toContain('TOP-SECRET-PROMPT');
+    expect(r.json.summary.error).toBeGreaterThanOrEqual(1);
+    expect(r.json.summary.truncated).toBeGreaterThanOrEqual(2);
+  });
+
+  it('keeps the log to company admins', async () => {
+    expect((await T.editor.get('/api/ai/logs')).status).toBe(403);
+    expect((await T.admin.get('/api/ai/logs?limit=0')).status).toBe(400);
   });
 
   it('validates chat bodies', async () => {

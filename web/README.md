@@ -104,8 +104,8 @@ Set via `.env` / compose environment (full list with extra tunables in `docs/API
 | `CHROMIUM_PATH` | `/usr/bin/chromium` in image | PDF export |
 | `MDHUB_SECRET_KEY` | auto-generated | secret that encrypts stored AI API keys (see AI assistant) |
 | `AI_RATE_LIMIT_PER_MIN` | `20` | chat requests per user per minute |
-| `AI_MAX_OUTPUT_TOKENS` | `4096` | maximum tokens in one AI reply |
-| `AI_TIMEOUT_SECONDS` | `120` | upstream LLM timeout |
+| `AI_MAX_OUTPUT_TOKENS` | `16384` | maximum tokens in one AI reply (longer answers are cut off and the user can press Continue) |
+| `AI_TIMEOUT_SECONDS` | `300` | upstream LLM timeout |
 | `AI_ALLOW_PRIVATE_ENDPOINTS` | `false` | allow `http://` and private/local LLM endpoints (Ollama, internal gateways) |
 | `PUBLIC_URL` | derived from the request | public address (for example `https://cortexa.example.com`) shown to API users and used in the OpenAPI / MCP discovery documents |
 | `API_TOKEN_IDLE_MINUTES` | `30` | an API access token stops working after this long without use |
@@ -152,7 +152,15 @@ Pick quick actions (improve, fix grammar, shorten, expand, simplify, change tone
 translate) or just chat. The assistant sees the current document and your selection (shown as context
 chips). When it proposes new text you get a diff card; **Apply** inserts it as a single undoable change,
 after saving a *Before AI edit* version. Viewers can chat but cannot apply. Replies stream live and can
-be stopped.
+be stopped at any time with **Stop** (or `Esc`); a timer shows how long a request has been running. If a
+reply hits the length limit or is stopped part-way, the panel says so and offers **Continue** and
+**Copy so far** instead of an unfinished edit.
+
+**Request log (company admin):** every AI request is recorded with its outcome (ok, error, cut off,
+stopped), time to first word, total time, token counts and any error message. Prompts and answers are
+**never** stored. View it under **AI settings > Recent AI requests** or via `GET /api/ai/logs`. The server
+also writes a structured `ai chat` log line per request, at `warn` level for errors, cut-off answers and
+requests slower than 15 seconds, so they are easy to alert on. Entries are kept for 90 days.
 
 **Security notes**
 

@@ -18,6 +18,8 @@ export interface ChatHandlers {
   onMeta?: (meta: ChatMeta) => void;
   onDelta: (text: string) => void;
   onDone?: (usage?: ChatUsage) => void;
+  /** the reply was cut off by the output-length limit; called just before `onDone` */
+  onTruncated?: () => void;
 }
 
 /** An `error` event received after the stream started. */
@@ -48,6 +50,10 @@ export function handleSseEvent(ev: SseEvent, h: ChatHandlers): 'done' | 'continu
 
       return 'continue';
     case 'done':
+      if (payload.truncated === true) {
+        h.onTruncated?.();
+      }
+
       h.onDone?.(payload.usage as ChatUsage | undefined);
       return 'done';
     case 'error':

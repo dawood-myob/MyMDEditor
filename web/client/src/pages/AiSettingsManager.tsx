@@ -10,6 +10,7 @@ import { useToast } from '../app/ui/Toast';
 import { ApiError } from '../api/client';
 import type { AiProviderConfig, AiProviderId, AiSettings } from '../api/types';
 import '../styles/ai.css';
+import { AiActivityLog } from './AiActivityLog';
 
 export const MAX_GUIDELINES = 4000;
 
@@ -703,6 +704,7 @@ export function AiSettingsManager() {
           </>
         )}
       </p>
+      <AiActivityLog />
     </div>
   );
 }

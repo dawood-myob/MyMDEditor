@@ -59,6 +59,16 @@ describe('handleSseEvent', () => {
     expect(() => handleSseEvent({ event: 'error', data: '{"code":"ai_auth","message":"bad key"}' }, h)).toThrow(AiStreamError);
   });
 
+  it('reports an answer cut off at the length limit before done', () => {
+    const calls: string[] = [];
+    const h = { onDelta: vi.fn(), onTruncated: () => calls.push('truncated'), onDone: () => calls.push('done') };
+    handleSseEvent({ event: 'done', data: '{"truncated":true}' }, h);
+    expect(calls).toEqual(['truncated', 'done']);
+    calls.length = 0;
+    handleSseEvent({ event: 'done', data: '{}' }, h);
+    expect(calls).toEqual(['done']);
+  });
+
   it('ignores malformed JSON and unknown events', () => {
     const h = { onDelta: vi.fn() };
     expect(handleSseEvent({ event: 'delta', data: '{oops' }, h)).toBe('continue');
@@ -134,6 +144,14 @@ describe('parseAssistantText', () => {
     expect(a[1]).toMatchObject({ type: 'edit', scope: 'document', content: '# Title\nBody', complete: false });
     const b = parseAssistantText('Ok\n<mdhub_edit scope="document">\n# Title\n</mdhub_ed', { streaming: true });
     expect(b[1]).toMatchObject({ content: '# Title', complete: false });
+  });
+
+  it('flags an unterminated block as cut off once streaming has ended', () => {
+    const done = parseAssistantText('Ok\n<mdhub_edit scope="document">\n# Title\nBody');
+    expect(done[1]).toMatchObject({ type: 'edit', complete: false, cutOff: true, content: '# Title\nBody' });
+    const live = parseAssistantText('Ok\n<mdhub_edit scope="document">\n# Title', { streaming: true });
+    expect(live[1]).not.toHaveProperty('cutOff');
+    expect(parseAssistantText('<mdhub_edit>x</mdhub_edit>')[0]).not.toHaveProperty('cutOff');
   });
 
   it('hides a half-arrived opening tag while streaming', () => {
