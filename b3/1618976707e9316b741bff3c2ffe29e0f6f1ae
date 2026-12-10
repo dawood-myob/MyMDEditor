@@ -1,0 +1,67 @@
+web/.env.example
+  s_e0b45f58ca3600::t_c54fde9b50fa7d 23-24
+web/README.md
+  s_e0b45f58ca3600::t_56aa488f27a3d6 107-108,155-163
+web/client/src/api/types.ts
+  s_e0b45f58ca3600::t_97fcecbd810be8 79-102
+web/client/src/app/aiEndpoints.ts
+  s_e0b45f58ca3600::t_d6edc8584562f7 2,22
+web/client/src/pages/AiActivityLog.tsx
+  s_e0b45f58ca3600::t_120140c982bc88 1-115
+web/client/src/pages/AiSettingsManager.tsx
+  s_e0b45f58ca3600::t_0773c25937c79a 13,707
+web/client/src/pages/__tests__/AdminAiPage.test.tsx
+  s_e0b45f58ca3600::t_1b1b0eb1d9b16d 76-94
+web/client/src/styles/ai.css
+  s_e0b45f58ca3600::t_e9ee51e79d512b 64-75,128-140
+web/client/src/workspace/ai/AiPanel.tsx
+  s_e0b45f58ca3600::t_719fc4ae91d2d1 395-396
+web/client/src/workspace/ai/Elapsed.tsx
+  s_e0b45f58ca3600::t_b2c8728f561fda 1-13
+web/client/src/workspace/ai/MessageView.tsx
+  s_e0b45f58ca3600::t_f572a2dfbe5fc0 4,9,29-32,65,85-91,104-107,118-130
+web/client/src/workspace/ai/ProposalCard.tsx
+  s_e0b45f58ca3600::t_09adc85200f32d 3,6,22-29,48-77,92-97
+web/client/src/workspace/ai/__tests__/AiPanel.test.tsx
+  s_e0b45f58ca3600::t_fdb85b539a5976 1,151-213
+web/client/src/workspace/ai/__tests__/lib.test.ts
+  s_e0b45f58ca3600::t_af2b540b6ac401 62-71,149-156
+web/client/src/workspace/ai/chatStore.ts
+  s_e0b45f58ca3600::t_57ec80d9656904 20-21,61-64
+web/client/src/workspace/ai/editProtocol.ts
+  s_e0b45f58ca3600::t_fa880559c0a901 5,74-75,108
+web/client/src/workspace/ai/stream.ts
+  s_e0b45f58ca3600::t_7d68f5b559c4a1 21-22,53-56
+web/client/src/workspace/ai/useAiChat.ts
+  s_e0b45f58ca3600::t_3dba91d5707d67 9-10,18-22,40-41,121,123-124,126-127,129,144,172-176,210-217,252
+web/docs/API.md
+  s_e0b45f58ca3600::t_d1f1ca1a3fd410 265
+web/server/src/config.ts
+  s_e0b45f58ca3600::t_5a2bea530d2213 114-115
+web/server/src/db/migrations.ts
+  s_e0b45f58ca3600::t_b84b174e81c376 213-226
+web/server/src/modules/ai/providers.ts
+  s_e0b45f58ca3600::t_2c03a4d14a1d47 42,64-72,160-163,168
+web/server/src/modules/ai/routes.ts
+  s_e0b45f58ca3600::t_b0a02bd78d7dff 68-73
+web/server/src/modules/ai/service.ts
+  s_e0b45f58ca3600::t_eb535a96bf7ebc 94,98-121,471,485-486,490-491,503,506-507,509,516,521,525-556,559-561,566,568,570-577,584-650
+web/server/test/ai.test.ts
+  s_e0b45f58ca3600::t_2e495d00abeb53 22,54-60,341-391
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b31618976707e9316b741bff3c2ffe29e0f6f1ae",
+  "prompts": {},
+  "sessions": {
+    "s_e0b45f58ca3600": {
+      "agent_id": {
+        "tool": "github-copilot",
+        "id": "s_e0b45f58ca3600",
+        "model": "unknown"
+      },
+      "human_author": "Dawood Ali <dawood.ali@example.com>"
+    }
+  }
+}
