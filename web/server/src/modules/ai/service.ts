@@ -12,8 +12,12 @@ import {
   streamCompletion,
   type AiProviderId,
   type ChatMessage,
+  type ChatProviderId,
   type ResolvedProvider,
 } from './providers.js';
+import { SharedLlm, type SharedLlmConfig, type SharedLlmPatch, type SharedTestResult } from './shared.js';
+
+export type AiSource = 'own' | 'shared';
 
 interface ProviderRow {
   company_id: string;
@@ -36,6 +40,7 @@ interface SettingsRow {
   enabled: number;
   default_provider: AiProviderId | null;
   guidelines: string;
+  source: AiSource;
 }
 
 export interface AiProviderConfig {
@@ -53,17 +58,24 @@ export interface AiProviderConfig {
 
 export interface AiSettings {
   enabled: boolean;
+  /** whether the company uses its own provider keys or the shared Cortexa model */
+  source: AiSource;
   defaultProvider: AiProviderId | null;
   guidelines: string;
   providers: AiProviderConfig[];
+  /** what the platform offers this company; the server address is never included */
+  shared: { allowed: boolean; available: boolean; name: string | null; model: string | null; reason: string | null };
   usage: { requests30d: number; byProvider: Record<string, number> };
 }
 
 export interface AiStatus {
   available: boolean;
-  defaultProvider: AiProviderId | null;
-  providers: { provider: AiProviderId; label: string; model: string }[];
+  source: AiSource;
+  defaultProvider: ChatProviderId | null;
+  providers: { provider: ChatProviderId; label: string; model: string }[];
   canConfigure: boolean;
+  /** why AI is unavailable, when the cause is something other than a missing key */
+  reason: string | null;
 }
 
 export interface ProviderPatch {
@@ -76,7 +88,7 @@ export interface ProviderPatch {
 }
 
 export interface ChatRequest {
-  provider?: AiProviderId;
+  provider?: ChatProviderId;
   documentId?: string;
   documentContent?: string;
   selection?: string;
@@ -92,6 +104,8 @@ export interface PreparedChat {
   userId: string;
   inputChars: number;
   action: string | null;
+  /** give up if nothing at all arrives within this time of sending the request */
+  firstTokenTimeoutMs: number;
   release(): void;
 }
 
@@ -99,6 +113,8 @@ export interface AiLogEntry {
   id: number;
   at: string;
   user: string | null;
+  /** only in the platform-wide log */
+  company: { name: string; slug: string } | null;
   provider: string;
   model: string;
   action: string | null;
@@ -110,13 +126,23 @@ export interface AiLogEntry {
   outputTokens: number | null;
   inputChars: number;
   outputChars: number;
+  tokensPerSec: number | null;
   errorCode: string | null;
   errorMessage: string | null;
 }
 
 export interface AiLogs {
   entries: AiLogEntry[];
-  summary: { total: number; ok: number; error: number; aborted: number; truncated: number; avgFirstTokenMs: number | null; avgDurationMs: number | null };
+  summary: {
+    total: number;
+    ok: number;
+    error: number;
+    aborted: number;
+    truncated: number;
+    avgFirstTokenMs: number | null;
+    avgDurationMs: number | null;
+    avgTokensPerSec: number | null;
+  };
 }
 
 export interface TestResult {
@@ -156,6 +182,7 @@ export class AiService {
   private readonly chatLimiter: SlidingWindow;
   private readonly testLimiter = new SlidingWindow(10, 60_000);
   private readonly active = new Map<string, number>();
+  readonly shared: SharedLlm;
 
   constructor(
     private readonly ctx: AppContext,
@@ -163,6 +190,7 @@ export class AiService {
     private readonly docs: DocumentService,
   ) {
     this.chatLimiter = new SlidingWindow(ctx.config.ai.rateLimitPerMin, 60_000);
+    this.shared = new SharedLlm(ctx, secrets);
   }
 
   // ---------- settings ----------
@@ -174,6 +202,7 @@ export class AiService {
         enabled: 1,
         default_provider: null,
         guidelines: '',
+        source: 'own',
       }
     );
   }
@@ -213,6 +242,15 @@ export class AiService {
     return cfg.provider !== 'copilot' || !!cfg.endpoint;
   }
 
+  /** What the platform offers this company. Name and model are only revealed once the company is allowed to use them. */
+  private sharedOffer(companyId: string): AiSettings['shared'] {
+    const allowed = this.ctx.db.get<{ a: number }>('SELECT shared_llm_allowed AS a FROM companies WHERE id = ?', companyId)?.a === 1;
+    const cfg = this.shared.config();
+    const platformReason = this.shared.unavailableReason();
+    const reason = !allowed ? 'Your platform administrator has not turned on the shared Cortexa AI model for your company.' : platformReason;
+    return { allowed, available: allowed && platformReason === null, name: allowed ? cfg.name : null, model: allowed ? cfg.model : null, reason };
+  }
+
   getSettings(companyId: string): AiSettings {
     const s = this.settingsRow(companyId);
     const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
@@ -228,26 +266,44 @@ export class AiService {
     }
     return {
       enabled: s.enabled === 1,
+      source: s.source,
       defaultProvider: s.default_provider,
       guidelines: s.guidelines,
       providers: PROVIDER_IDS.map((p) => this.toConfig(p, this.providerRow(companyId, p))),
+      shared: this.sharedOffer(companyId),
       usage: { requests30d: total, byProvider },
     };
   }
 
   getStatus(companyId: string, canConfigure: boolean): AiStatus {
     const s = this.getSettings(companyId);
+    if (s.source === 'shared') {
+      const ok = s.enabled && s.shared.available;
+      return {
+        available: ok,
+        source: 'shared',
+        defaultProvider: ok ? 'shared' : null,
+        providers: ok ? [{ provider: 'shared', label: s.shared.name ?? 'Cortexa AI', model: s.shared.model ?? '' }] : [],
+        canConfigure,
+        reason: s.enabled && !ok ? s.shared.reason : null,
+      };
+    }
     const usable = s.providers.filter((p) => this.isUsable(p));
     const def = usable.find((p) => p.provider === s.defaultProvider)?.provider ?? usable[0]?.provider ?? null;
     return {
       available: s.enabled && usable.length > 0,
+      source: 'own',
       defaultProvider: s.enabled ? def : null,
       providers: s.enabled ? usable.map((p) => ({ provider: p.provider, label: p.label, model: p.model })) : [],
       canConfigure,
+      reason: null,
     };
   }
 
-  updateSettings(companyId: string, patch: { enabled?: boolean; defaultProvider?: AiProviderId | null; guidelines?: string }): AiSettings {
+  updateSettings(
+    companyId: string,
+    patch: { enabled?: boolean; source?: AiSource; defaultProvider?: AiProviderId | null; guidelines?: string },
+  ): AiSettings {
     if (patch.guidelines !== undefined && patch.guidelines.length > MAX_GUIDELINES) {
       throw errors.validation(`Guidelines are limited to ${MAX_GUIDELINES} characters`);
     }
@@ -255,12 +311,17 @@ export class AiService {
       const cfg = this.toConfig(patch.defaultProvider, this.providerRow(companyId, patch.defaultProvider));
       if (!cfg.hasKey) throw errors.validation('Configure an API key for that provider first');
     }
+    if (patch.source === 'shared') {
+      const offer = this.sharedOffer(companyId);
+      if (!offer.available) throw errors.validation(offer.reason ?? 'The shared Cortexa AI model is not available', { field: 'source' });
+    }
     this.ctx.db.tx(() => {
       this.ensureSettings(companyId);
       const cur = this.settingsRow(companyId);
       this.ctx.db.run(
-        'UPDATE ai_company_settings SET enabled = ?, default_provider = ?, guidelines = ?, updated_at = ? WHERE company_id = ?',
+        'UPDATE ai_company_settings SET enabled = ?, source = ?, default_provider = ?, guidelines = ?, updated_at = ? WHERE company_id = ?',
         patch.enabled === undefined ? cur.enabled : patch.enabled ? 1 : 0,
+        patch.source ?? cur.source,
         patch.defaultProvider === undefined ? cur.default_provider : patch.defaultProvider,
         patch.guidelines === undefined ? cur.guidelines : patch.guidelines.trim(),
         nowIso(),
@@ -431,14 +492,19 @@ export class AiService {
     const status = this.getStatus(companyId, false);
     const provider = req.provider ?? status.defaultProvider;
     if (!status.available || !provider || !status.providers.some((p) => p.provider === provider)) {
-      throw errors.conflict('AI is not set up for your company yet', { reason: 'ai_not_configured' });
+      // The company's own keys are never used as a stand-in when the shared model is chosen but unavailable: that would spend their money unexpectedly.
+      throw errors.conflict(status.reason ?? 'AI is not set up for your company yet', { reason: status.source === 'shared' ? 'ai_shared_unavailable' : 'ai_not_configured' });
     }
     let cfg: ResolvedProvider;
     try {
-      cfg = this.resolveStored(companyId, provider, true);
+      cfg = provider === 'shared' ? this.shared.resolve() : this.resolveStored(companyId, provider, true);
     } catch (e) {
       if (e instanceof AiError) throw errors.conflict(e.message, { reason: e.code });
       throw e;
+    }
+    // Checked up front so a busy model rejects the request before it uses up this person's rate-limit allowance.
+    if (provider === 'shared' && !this.shared.hasCapacity()) {
+      throw errors.conflict('The shared AI model is busy with other requests right now. Please try again in a moment.', { reason: 'ai_shared_busy' });
     }
 
     let path: string | null = null;
@@ -454,6 +520,7 @@ export class AiService {
     const running = this.active.get(userId) ?? 0;
     if (running >= 2) throw errors.rateLimited(3);
     this.active.set(userId, running + 1);
+    const releaseShared = provider === 'shared' ? this.shared.acquire() : null;
 
     const messages = [...req.messages];
     while (messages.length > 0 && messages[0]!.role !== 'user') messages.shift();
@@ -469,9 +536,11 @@ export class AiService {
       userId,
       inputChars: system.length + messages.reduce((n, m) => n + m.content.length, 0),
       action: req.action ?? null,
+      firstTokenTimeoutMs: (provider === 'shared' ? this.shared.config().firstResponseTimeoutSeconds : this.ctx.config.ai.firstTokenTimeoutSeconds) * 1000,
       release: () => {
         if (released) return;
         released = true;
+        releaseShared?.();
         const n = (this.active.get(userId) ?? 1) - 1;
         if (n <= 0) this.active.delete(userId);
         else this.active.set(userId, n);
@@ -489,37 +558,69 @@ export class AiService {
     let usage: { inputTokens?: number; outputTokens?: number } = {};
     let truncated = false;
     let failure: { code: string; message: string } | null = null;
+
+    // Stall watchdog: if the model goes quiet, drop the upstream connection (which stops billing) instead of leaving the person waiting.
+    const stall = new AbortController();
+    const idleMs = this.ctx.config.ai.idleTimeoutSeconds * 1000;
+    let stalled = null as 'first' | 'idle' | null;
+    let timer: NodeJS.Timeout | undefined;
+    const disarm = (): void => clearTimeout(timer);
+    const arm = (kind: 'first' | 'idle'): void => {
+      disarm();
+      timer = setTimeout(() => {
+        stalled = kind;
+        stall.abort();
+      }, kind === 'first' ? p.firstTokenTimeoutMs : idleMs);
+    };
+
     try {
       yield sse('meta', { provider: p.cfg.provider, model: p.cfg.model });
+      arm('first');
       for await (const ev of streamCompletion(p.cfg, {
         system: p.system,
         messages: p.messages,
         maxTokens: this.ctx.config.ai.maxOutputTokens,
-        signal: AbortSignal.any([signal, timeoutSignal]),
+        signal: AbortSignal.any([signal, timeoutSignal, stall.signal]),
         timeoutSignal,
-        allowPrivate: this.ctx.config.ai.allowPrivateEndpoints,
+        allowPrivate: p.cfg.scope ?? this.ctx.config.ai.allowPrivateEndpoints,
       })) {
         if ('delta' in ev) {
           firstTokenMs ??= Date.now() - startedAt;
           outputChars += ev.delta.length;
+          // Not counting time spent waiting on a slow reader, which is not the model's fault.
+          disarm();
           yield sse('delta', { text: ev.delta });
-        } else if ('truncated' in ev) truncated = true;
+          arm('idle');
+        } else if ('thinking' in ev) arm('idle');
+        else if ('truncated' in ev) truncated = true;
         else usage = { ...usage, ...ev.usage };
       }
+      disarm();
       yield sse('done', { ...(Object.keys(usage).length > 0 ? { usage } : {}), ...(truncated ? { truncated: true } : {}) });
     } catch (e) {
       if (signal.aborted) status = 'aborted';
       else {
         status = 'error';
-        const err = e instanceof AiError ? e : new AiError('ai_upstream', 'The AI request failed.');
-        if (!(e instanceof AiError)) this.ctx.log.warn({ err: e }, 'ai chat failed');
+        const err = stalled ? this.stallError(stalled, p) : e instanceof AiError ? e : new AiError('ai_upstream', 'The AI request failed.');
+        if (!(e instanceof AiError) && !stalled) this.ctx.log.warn({ err: e }, 'ai chat failed');
         failure = { code: err.code, message: err.message };
         yield sse('error', { code: err.code, message: err.message });
       }
     } finally {
+      disarm();
       p.release();
       this.recordUsage(p, { status, outputChars, usage, truncated, failure, firstTokenMs, durationMs: Date.now() - startedAt });
     }
+  }
+
+  private stallError(kind: 'first' | 'idle', p: PreparedChat): AiError {
+    if (kind === 'idle') {
+      const s = this.ctx.config.ai.idleTimeoutSeconds;
+      return new AiError('ai_stalled', `The AI stopped responding for ${s} seconds, so the request was cancelled to avoid wasting your time and tokens. Please try again.`);
+    }
+    const s = Math.round(p.firstTokenTimeoutMs / 1000);
+    const local = p.cfg.provider === 'shared' ? ' A local model may still be loading; it is usually much faster on the next try.' : '';
+    return new AiError('ai_stalled', `The AI did not start answering within ${s} seconds, so the request was cancelled to avoid wasting your time and tokens.${local}`);
   }
 
   private recordUsage(
@@ -584,11 +685,33 @@ export class AiService {
 
   /** Recent AI requests for a company (newest first) plus 30-day totals, for the admin log view. */
   getLogs(companyId: string, limit = 50): AiLogs {
+    return this.queryLogs('a.company_id = ?', [companyId], limit);
+  }
+
+  /** Requests served by the shared Cortexa model across all companies, so its performance can be monitored. */
+  getSharedLogs(limit = 50): AiLogs {
+    return this.queryLogs("a.provider = 'shared'", [], limit);
+  }
+
+  /** How the people who use the shared model fare, per company, over the last 30 days. */
+  getSharedUsageByCompany(): { companyId: string; requests: number; errors: number }[] {
+    const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
+    return this.ctx.db
+      .all<{ company_id: string; n: number; e: number }>(
+        "SELECT company_id, COUNT(*) AS n, COALESCE(SUM(status = 'error'), 0) AS e FROM ai_usage WHERE provider = 'shared' AND created_at >= ? GROUP BY company_id",
+        since,
+      )
+      .map((r) => ({ companyId: r.company_id, requests: r.n, errors: r.e }));
+  }
+
+  private queryLogs(where: string, params: string[], limit: number): AiLogs {
     const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
     const rows = this.ctx.db.all<{
       id: number;
       created_at: string;
       username: string | null;
+      company_name: string | null;
+      company_slug: string | null;
       provider: string;
       model: string;
       action: string | null;
@@ -603,19 +726,31 @@ export class AiService {
       error_code: string | null;
       error_message: string | null;
     }>(
-      `SELECT a.id, a.created_at, u.username, a.provider, a.model, a.action, a.status, a.truncated, a.duration_ms, a.first_token_ms,
-              a.input_tokens, a.output_tokens, a.input_chars, a.output_chars, a.error_code, a.error_message
-         FROM ai_usage a LEFT JOIN users u ON u.id = a.user_id
-        WHERE a.company_id = ? ORDER BY a.id DESC LIMIT ?`,
-      companyId,
+      `SELECT a.id, a.created_at, u.username, c.name AS company_name, c.slug AS company_slug, a.provider, a.model, a.action, a.status, a.truncated,
+              a.duration_ms, a.first_token_ms, a.input_tokens, a.output_tokens, a.input_chars, a.output_chars, a.error_code, a.error_message
+         FROM ai_usage a LEFT JOIN users u ON u.id = a.user_id LEFT JOIN companies c ON c.id = a.company_id
+        WHERE ${where} ORDER BY a.id DESC LIMIT ?`,
+      ...params,
       Math.min(Math.max(1, Math.floor(limit)), 200),
     );
-    const s = this.ctx.db.get<{ total: number; ok: number; error: number; aborted: number; truncated: number; ft: number | null; dur: number | null }>(
+    const s = this.ctx.db.get<{
+      total: number;
+      ok: number;
+      error: number;
+      aborted: number;
+      truncated: number;
+      ft: number | null;
+      dur: number | null;
+      tps: number | null;
+    }>(
       `SELECT COUNT(*) AS total,
-              COALESCE(SUM(status = 'ok'), 0) AS ok, COALESCE(SUM(status = 'error'), 0) AS error, COALESCE(SUM(status = 'aborted'), 0) AS aborted,
-              COALESCE(SUM(truncated), 0) AS truncated, AVG(first_token_ms) AS ft, AVG(duration_ms) AS dur
-         FROM ai_usage WHERE company_id = ? AND created_at >= ?`,
-      companyId,
+              COALESCE(SUM(a.status = 'ok'), 0) AS ok, COALESCE(SUM(a.status = 'error'), 0) AS error, COALESCE(SUM(a.status = 'aborted'), 0) AS aborted,
+              COALESCE(SUM(a.truncated), 0) AS truncated, AVG(a.first_token_ms) AS ft, AVG(a.duration_ms) AS dur,
+              -- generation speed: tokens produced per second of streaming time (after the first word)
+              SUM(CASE WHEN a.status = 'ok' AND a.output_tokens > 0 AND a.first_token_ms IS NOT NULL AND a.duration_ms > a.first_token_ms THEN a.output_tokens END) * 1000.0
+                / NULLIF(SUM(CASE WHEN a.status = 'ok' AND a.output_tokens > 0 AND a.first_token_ms IS NOT NULL AND a.duration_ms > a.first_token_ms THEN a.duration_ms - a.first_token_ms END), 0) AS tps
+         FROM ai_usage a WHERE ${where} AND a.created_at >= ?`,
+      ...params,
       since,
     );
     return {
@@ -623,6 +758,7 @@ export class AiService {
         id: r.id,
         at: r.created_at,
         user: r.username,
+        company: r.company_name && r.company_slug ? { name: r.company_name, slug: r.company_slug } : null,
         provider: r.provider,
         model: r.model,
         action: r.action,
@@ -634,6 +770,10 @@ export class AiService {
         outputTokens: r.output_tokens,
         inputChars: r.input_chars,
         outputChars: r.output_chars,
+        tokensPerSec:
+          r.status === 'ok' && r.output_tokens && r.first_token_ms != null && r.duration_ms != null && r.duration_ms > r.first_token_ms
+            ? Math.round(((r.output_tokens * 1000) / (r.duration_ms - r.first_token_ms)) * 10) / 10
+            : null,
         errorCode: r.error_code,
         errorMessage: r.error_message,
       })),
@@ -645,7 +785,20 @@ export class AiService {
         truncated: s?.truncated ?? 0,
         avgFirstTokenMs: s?.ft == null ? null : Math.round(s.ft),
         avgDurationMs: s?.dur == null ? null : Math.round(s.dur),
+        avgTokensPerSec: s?.tps == null ? null : Math.round(s.tps * 10) / 10,
       },
     };
+  }
+
+  // ---------- shared model (platform administrator) ----------
+
+  async testShared(userId: string, override: SharedLlmPatch): Promise<SharedTestResult> {
+    const wait = this.testLimiter.take(userId);
+    if (wait > 0) throw errors.rateLimited(wait);
+    return this.shared.test(override);
+  }
+
+  saveShared(patch: SharedLlmPatch): SharedLlmConfig {
+    return this.shared.save(patch);
   }
 }

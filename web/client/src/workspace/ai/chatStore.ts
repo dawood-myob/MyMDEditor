@@ -1,4 +1,5 @@
 import type { AiAction, AiChatMessage } from '../../api/types';
+import type { Timing } from './timing';
 
 export type ProposalState = 'applied' | 'dismissed';
 
@@ -19,6 +20,8 @@ export interface ChatMessage {
   error?: { code: string; message: string } | null;
   /** the provider stopped because the reply hit the output-length limit */
   truncated?: boolean;
+  /** how long the answer took (all runs, when it was continued) */
+  timing?: Timing;
   context?: MessageContext;
   /** state of each edit proposal in an assistant message, keyed by the proposal index */
   proposals?: Record<string, ProposalState>;
@@ -60,6 +63,15 @@ function sanitize(raw: unknown): ChatMessage | null {
 
   if (raw.truncated === true) {
     msg.truncated = true;
+  }
+
+  if (isRecord(raw.timing) && typeof raw.timing.totalMs === 'number' && Number.isFinite(raw.timing.totalMs)) {
+    const { firstMs, tokens } = raw.timing;
+    msg.timing = {
+      totalMs: raw.timing.totalMs,
+      firstMs: typeof firstMs === 'number' && Number.isFinite(firstMs) ? firstMs : null,
+      tokens: typeof tokens === 'number' && Number.isFinite(tokens) ? tokens : null,
+    };
   }
 
   if (isRecord(raw.error) && typeof raw.error.code === 'string') {

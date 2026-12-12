@@ -226,6 +226,31 @@ ALTER TABLE ai_usage ADD COLUMN error_code TEXT;
 ALTER TABLE ai_usage ADD COLUMN error_message TEXT;
 `,
   },
+  {
+    id: 6,
+    name: 'shared_llm',
+    sql: `
+CREATE TABLE platform_llm (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  enabled INTEGER NOT NULL DEFAULT 0,
+  name TEXT NOT NULL DEFAULT 'Cortexa AI',
+  endpoint TEXT,
+  model TEXT NOT NULL DEFAULT '',
+  api_key_enc TEXT,
+  key_hint TEXT,
+  reasoning TEXT NOT NULL DEFAULT 'off' CHECK (reasoning IN ('default','off','low','medium','high')),
+  first_response_timeout_s INTEGER NOT NULL DEFAULT 180,
+  max_concurrent INTEGER NOT NULL DEFAULT 3,
+  last_test_ok INTEGER,
+  last_test_at TEXT,
+  last_test_message TEXT,
+  last_test_ms INTEGER,
+  updated_at TEXT NOT NULL
+);
+ALTER TABLE companies ADD COLUMN shared_llm_allowed INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE ai_company_settings ADD COLUMN source TEXT NOT NULL DEFAULT 'own' CHECK (source IN ('own','shared'));
+`,
+  },
 ];
 
 export function migrate(db: Db): number {

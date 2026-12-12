@@ -5,8 +5,10 @@ import { Elapsed } from './Elapsed';
 import { editsOf, parseAssistantText, type Segment } from './editProtocol';
 import { MarkdownView } from './MarkdownView';
 import { ProposalCard } from './ProposalCard';
+import { SlowStartHint } from './SlowStartHint';
+import { describeTiming } from './timing';
 import { targetTextOf, type ApplyMode } from './applyEdit';
-import { IconAlert, IconCopy, IconRefresh, IconSparkles, IconStop } from '../ui/icons';
+import { IconAlert, IconClock, IconCopy, IconRefresh, IconSparkles, IconStop } from '../ui/icons';
 
 export type EditSegment = Extract<Segment, { type: 'edit' }>;
 
@@ -89,6 +91,7 @@ export const MessageView = memo(function MessageView(p: MessageViewProps) {
                 <IconStop size={12} /> Stop
               </button>
             </div>
+            {message.provider === 'shared' && <SlowStartHint />}
           </div>
         )}
         {!hasContent && !p.streaming && !message.error && <p className="muted">No response was received.</p>}
@@ -142,6 +145,11 @@ export const MessageView = memo(function MessageView(p: MessageViewProps) {
           </div>
         )}
       </div>
+      {!p.streaming && message.timing && (
+        <p className="ai-timing" data-testid="ai-timing" title="How long you waited for this answer">
+          <IconClock size={12} /> {describeTiming(message.timing)}
+        </p>
+      )}
       {hasContent && !p.streaming && (
         <div className="ai-msg-actions">
           <button type="button" className="ws-iconbtn" aria-label="Copy message" title="Copy message" onClick={() => p.onCopyMessage(message)}>

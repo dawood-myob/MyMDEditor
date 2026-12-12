@@ -8,7 +8,7 @@ import { PasswordField } from '../app/PasswordField';
 import { Badge } from '../app/ui/Badge';
 import { ConfirmDialog } from '../app/ui/ConfirmDialog';
 import { EmptyState } from '../app/ui/EmptyState';
-import { IconAlert, IconBuilding, IconPlus, IconPower, IconRefresh, IconSearch, IconTrash } from '../app/ui/icons';
+import { IconAlert, IconBuilding, IconPlus, IconPower, IconRefresh, IconSearch, IconSparkles, IconTrash } from '../app/ui/icons';
 import { Modal } from '../app/ui/Modal';
 import { SkeletonRows } from '../app/ui/Skeleton';
 import { Spinner } from '../app/ui/Spinner';
@@ -72,9 +72,14 @@ export default function PlatformPage() {
           <h1 className="app-page__title">Companies</h1>
           <p className="muted">Every company is an isolated tenant with its own users and documents.</p>
         </div>
-        <button className="btn btn-primary" onClick={() => setCreating(true)}>
-          <IconPlus /> New company
-        </button>
+        <div className="app-page__actions">
+          <Link className="btn" to="/platform/ai">
+            <IconSparkles size={15} /> Shared AI model
+          </Link>
+          <button className="btn btn-primary" onClick={() => setCreating(true)}>
+            <IconPlus /> New company
+          </button>
+        </div>
       </div>
 
       <div className="app-toolbar">

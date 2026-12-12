@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api/client';
+import type { ChatProviderId } from '../../api/types';
 import { copyText } from '../../app/utils';
 import '../../styles/ai.css';
 import { useDocText } from '../state/useDocText';
@@ -17,7 +18,7 @@ import { MessageView, type EditSegment } from './MessageView';
 import type { ChatMessage } from './chatStore';
 import { useAiChat, type EditorContext } from './useAiChat';
 
-function NotAvailable({ canConfigure, failed, onRetry }: { canConfigure: boolean; failed: boolean; onRetry: () => void }) {
+function NotAvailable({ canConfigure, failed, reason, onRetry }: { canConfigure: boolean; failed: boolean; reason?: string | null; onRetry: () => void }) {
   if (failed) {
     return (
       <div className="ws-empty ai-empty" data-testid="ai-unavailable">
@@ -37,6 +38,7 @@ function NotAvailable({ canConfigure, failed, onRetry }: { canConfigure: boolean
     <div className="ws-empty ai-empty" data-testid="ai-unavailable">
       <IconSparkles size={28} />
       <p className="ws-empty-title">AI isn't set up for your company yet</p>
+      {reason && <p className="muted">{reason}</p>}
       {canConfigure ? (
         <>
           <p className="muted">Add an API key for OpenAI, Claude or Azure OpenAI to let your team draft and improve documents with AI.</p>
@@ -326,7 +328,7 @@ export default function AiPanel() {
   if (!status.available || chat.notConfigured) {
     return (
       <div className="ai-panel">
-        <NotAvailable canConfigure={status.canConfigure} failed={false} onRetry={() => void refresh()} />
+        <NotAvailable canConfigure={status.canConfigure} failed={false} reason={status.reason} onRetry={() => void refresh()} />
       </div>
     );
   }
@@ -340,7 +342,7 @@ export default function AiPanel() {
         {status.providers.length > 1 ? (
           <label className="ai-provider">
             <span className="sr-only">AI provider</span>
-            <select className="input" aria-label="AI provider" value={chat.provider ?? ''} onChange={(e) => chat.setProvider(e.target.value as typeof status.providers[number]['provider'])} disabled={chat.streaming}>
+            <select className="input" aria-label="AI provider" value={chat.provider ?? ''} onChange={(e) => chat.setProvider(e.target.value as ChatProviderId)} disabled={chat.streaming}>
               {status.providers.map((p) => (
                 <option key={p.provider} value={p.provider}>
                   {p.label} · {p.model}

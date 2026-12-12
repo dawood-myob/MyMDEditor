@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { AiAction, AiProviderId, AiStatus } from '../../api/types';
+import type { AiAction, AiStatus, ChatProviderId } from '../../api/types';
 import { describeChatError, isAbort } from './chatErrors';
 import { chatKey, clearChat, loadChat, loadProviderPref, saveChat, saveProviderPref, trimHistory, type ChatMessage, type MessageContext, type ProposalState } from './chatStore';
 import { streamChat, type ChatRequest } from './stream';
+import { mergeTiming } from './timing';
 
 export const MAX_INPUT_CHARS = 8000;
 const SAVE_DEBOUNCE_MS = 500;
@@ -33,8 +34,8 @@ const newId = () => `m${Date.now().toString(36)}${Math.random().toString(36).sli
 export interface AiChat {
   messages: ChatMessage[];
   streaming: boolean;
-  provider: AiProviderId | null;
-  setProvider: (p: AiProviderId) => void;
+  provider: ChatProviderId | null;
+  setProvider: (p: ChatProviderId) => void;
   send: (text: string, opts?: SendOptions) => void;
   stop: () => void;
   /** keep writing an answer that was cut off or stopped, into the same message */
@@ -103,14 +104,14 @@ export function useAiChat(userId: string, ctx: EditorContext, status: AiStatus |
   );
 
   const providers = status?.providers ?? [];
-  const provider = useMemo<AiProviderId | null>(() => {
-    if (pref && providers.some((p) => p.provider === pref)) return pref as AiProviderId;
+  const provider = useMemo<ChatProviderId | null>(() => {
+    if (pref && providers.some((p) => p.provider === pref)) return pref as ChatProviderId;
     if (status?.defaultProvider && providers.some((p) => p.provider === status.defaultProvider)) return status.defaultProvider;
     return providers[0]?.provider ?? null;
   }, [pref, providers, status?.defaultProvider]);
 
   const setProvider = useCallback(
-    (p: AiProviderId) => {
+    (p: ChatProviderId) => {
       setPref(p);
       saveProviderPref(userId, p);
     },
@@ -145,6 +146,9 @@ export function useAiChat(userId: string, ctx: EditorContext, status: AiStatus |
 
       let pending = '';
       let timer: number | null = null;
+      const startedAt = Date.now();
+      let firstMs: number | null = null;
+      let tokens: number | null = null;
       const flush = () => {
         timer = null;
         if (!pending) return;
@@ -156,7 +160,9 @@ export function useAiChat(userId: string, ctx: EditorContext, status: AiStatus |
       const finish = (patch: Partial<ChatMessage>) => {
         if (timer !== null) window.clearTimeout(timer);
         flush();
-        update((list) => list.map((m) => (m.id === assistant.id ? { ...m, ...patch } : m)));
+        // timing is for this person's wait, including a failed or stopped request: it shows how long they waited
+        const timing = mergeTiming(assistant.timing, { totalMs: Date.now() - startedAt, firstMs, tokens });
+        update((list) => list.map((m) => (m.id === assistant.id ? { ...m, ...patch, timing } : m)));
         if (abortRef.current === ctrl) {
           abortRef.current = null;
           setStreaming(false);
@@ -166,8 +172,12 @@ export function useAiChat(userId: string, ctx: EditorContext, status: AiStatus |
       void streamChat(req, ctrl.signal, {
         onMeta: (meta) => update((list) => list.map((m) => (m.id === assistant.id ? { ...m, provider: meta.provider, model: meta.model } : m))),
         onDelta: (text) => {
+          firstMs ??= Date.now() - startedAt;
           pending += text;
           if (timer === null) timer = window.setTimeout(flush, 40);
+        },
+        onDone: (usage) => {
+          tokens = typeof usage?.outputTokens === 'number' ? usage.outputTokens : null;
         },
         onTruncated: () => {
           if (timer !== null) window.clearTimeout(timer);

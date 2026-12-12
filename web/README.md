@@ -106,6 +106,8 @@ Set via `.env` / compose environment (full list with extra tunables in `docs/API
 | `AI_RATE_LIMIT_PER_MIN` | `20` | chat requests per user per minute |
 | `AI_MAX_OUTPUT_TOKENS` | `16384` | maximum tokens in one AI reply (longer answers are cut off and the user can press Continue) |
 | `AI_TIMEOUT_SECONDS` | `300` | upstream LLM timeout |
+| `AI_FIRST_TOKEN_TIMEOUT_SECONDS` | `180` | a request is stopped if no first word arrives in this time (10 to 900) |
+| `AI_IDLE_TIMEOUT_SECONDS` | `90` | a request is stopped if it goes quiet this long mid-answer (10 to 900) |
 | `AI_ALLOW_PRIVATE_ENDPOINTS` | `false` | allow `http://` and private/local LLM endpoints (Ollama, internal gateways) |
 | `PUBLIC_URL` | derived from the request | public address (for example `https://cortexa.example.com`) shown to API users and used in the OpenAPI / MCP discovery documents |
 | `API_TOKEN_IDLE_MINUTES` | `30` | an API access token stops working after this long without use |
@@ -155,6 +157,39 @@ after saving a *Before AI edit* version. Viewers can chat but cannot apply. Repl
 be stopped at any time with **Stop** (or `Esc`); a timer shows how long a request has been running. If a
 reply hits the length limit or is stopped part-way, the panel says so and offers **Continue** and
 **Copy so far** instead of an unfinished edit.
+
+**Shared local model (platform admin):** run a model on your own network (Ollama, LM Studio, vLLM or any
+OpenAI-compatible server) and offer it to chosen companies, so they need no API key of their own.
+
+1. Sign in as the platform admin, open **Companies > Shared AI model** (`/platform/ai`).
+2. Enter the server address (for example `http://192.168.1.50:11434/v1`), the model name, a display name and an
+   optional access key, then press **Test connection**. The test lists the server's models, runs a tiny
+   completion and shows how long it took in seconds. The server only needs to be reachable from the Cortexa
+   server; no other private address is opened up (`AI_ALLOW_PRIVATE_ENDPOINTS` is not needed for it).
+3. Switch **Use the local model** on and save, then switch on every company that may use it under
+   **Which companies can use it**.
+4. A company admin then picks **Use the Cortexa shared model** under **AI settings > Where should AI run?**
+   (the other choice is **Use our own key**). The shared choice stays disabled, with the reason, until the
+   platform admin has allowed the company and the model is ready.
+
+Settings: **Thinking** (off by default: many local models "think" for a long time before the first word, and
+turning it off made answers start in under a second), **Wait for the first word** (10 to 900 s, default 180: a
+model that has to load into memory can take minutes) and **Requests at the same time** (default 2; extra
+requests are told the model is busy instead of queueing). If the shared model becomes unavailable, AI is paused
+for those companies with a clear message; it never falls back to their own key, which would spend their money
+unexpectedly. The performance table on the same page shows every shared request with first word, total time and
+tokens per second.
+
+**Timing and waste protection.** Every answer shows how long it took (for example
+`12.4s · first word 1.1s · 482 tokens`), also when it failed or was stopped. Nobody should pay for, or wait for,
+an answer that never comes:
+
+* the request is aborted upstream as soon as the browser disconnects or presses **Stop**;
+* no answer starting in time (`AI_FIRST_TOKEN_TIMEOUT_SECONDS`, or the shared model's own setting), or going quiet
+  mid-answer (`AI_IDLE_TIMEOUT_SECONDS`), aborts the request with a clear `ai_stalled` message;
+* an overall cap (`AI_TIMEOUT_SECONDS`) and an output-token cap (`AI_MAX_OUTPUT_TOKENS`) bound every request;
+* a per-user limit (20 requests/minute, 2 at once) and the shared model's concurrency cap;
+* failed requests are never retried automatically.
 
 **Request log (company admin):** every AI request is recorded with its outcome (ok, error, cut off,
 stopped), time to first word, total time, token counts and any error message. Prompts and answers are

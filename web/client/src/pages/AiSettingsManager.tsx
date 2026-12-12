@@ -11,6 +11,7 @@ import { ApiError } from '../api/client';
 import type { AiProviderConfig, AiProviderId, AiSettings } from '../api/types';
 import '../styles/ai.css';
 import { AiActivityLog } from './AiActivityLog';
+import { AiSourcePicker } from './AiSourcePicker';
 
 export const MAX_GUIDELINES = 4000;
 
@@ -616,6 +617,7 @@ export function AiSettingsManager() {
 
   return (
     <div className="ai-stack">
+      <AiSourcePicker settings={settings} onChange={setSettings} />
       <section className="card ai-card" aria-labelledby={`${uid}-general`}>
         <h2 id={`${uid}-general`} className="ai-card__h">General</h2>
         <div className="ai-general">
@@ -696,10 +698,12 @@ export function AiSettingsManager() {
         {total > 0 && (
           <>
             {' ('}
-            {settings.providers
-              .filter((p) => (settings.usage.byProvider[p.provider] ?? 0) > 0)
-              .map((p) => `${p.label}: ${settings.usage.byProvider[p.provider]}`)
-              .join(', ')}
+            {[
+              ...settings.providers
+                .filter((p) => (settings.usage.byProvider[p.provider] ?? 0) > 0)
+                .map((p) => `${p.label}: ${settings.usage.byProvider[p.provider]}`),
+              ...((settings.usage.byProvider.shared ?? 0) > 0 ? [`Cortexa shared model: ${settings.usage.byProvider.shared}`] : []),
+            ].join(', ')}
             {')'}
           </>
         )}

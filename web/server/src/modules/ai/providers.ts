@@ -1,7 +1,12 @@
-import { AiError, parseSse, readText, upstreamRequest } from './net.js';
+import { AiError, parseSse, readText, upstreamRequest, type NetworkScope } from './net.js';
 
 export type AiProviderId = 'openai' | 'anthropic' | 'copilot';
+/** `shared` is the platform-level model that Cortexa hosts for companies (a local, OpenAI-compatible server). */
+export type ChatProviderId = AiProviderId | 'shared';
 export const PROVIDER_IDS: readonly AiProviderId[] = ['openai', 'anthropic', 'copilot'];
+
+export const REASONING_MODES = ['default', 'off', 'low', 'medium', 'high'] as const;
+export type ReasoningMode = (typeof REASONING_MODES)[number];
 
 export const PROVIDER_LABELS: Record<AiProviderId, string> = {
   openai: 'OpenAI',
@@ -18,11 +23,18 @@ export const DEFAULT_MODELS: Record<AiProviderId, string> = {
 export const DEFAULT_AZURE_API_VERSION = '2024-10-21';
 
 export interface ResolvedProvider {
-  provider: AiProviderId;
+  provider: ChatProviderId;
+  /** empty for a shared local server that needs no key */
   apiKey: string;
   model: string;
   endpoint: string | null;
   apiVersion: string | null;
+  /** shared model only */
+  reasoning?: ReasoningMode;
+  /** how a request to this provider may reach the network */
+  scope?: NetworkScope;
+  /** shared model only: name shown to people */
+  label?: string;
 }
 
 export interface ChatMessage {
@@ -36,10 +48,15 @@ export interface CompletionParams {
   maxTokens: number;
   signal: AbortSignal;
   timeoutSignal: AbortSignal;
-  allowPrivate: boolean;
+  allowPrivate: NetworkScope;
 }
 
-export type ProviderEvent = { delta: string } | { usage: { inputTokens?: number; outputTokens?: number } } | { truncated: true };
+/** `thinking` marks hidden reasoning output: nothing to show, but proof the model is still working. */
+export type ProviderEvent =
+  | { delta: string }
+  | { thinking: true }
+  | { usage: { inputTokens?: number; outputTokens?: number } }
+  | { truncated: true };
 
 interface Built {
   url: URL;
@@ -84,11 +101,23 @@ function build(cfg: ResolvedProvider, p: CompletionParams): Built {
     };
   }
 
+  const shared = cfg.provider === 'shared';
+  if (shared && !cfg.endpoint) throw new AiError('ai_not_configured', 'The shared model has no server address.');
   const base = cfg.endpoint ?? 'https://api.openai.com/v1';
+  // 'default' leaves the server's own behaviour alone; 'off' maps to the OpenAI-style "none" that Ollama understands.
+  const effort = shared && cfg.reasoning && cfg.reasoning !== 'default' ? { reasoning_effort: cfg.reasoning === 'off' ? 'none' : cfg.reasoning } : {};
   return {
     url: new URL(join(base, '/chat/completions')),
-    headers: { ...json, authorization: `Bearer ${cfg.apiKey}` },
-    body: JSON.stringify({ model: cfg.model, messages: chat, max_completion_tokens: p.maxTokens, stream: true }),
+    headers: { ...json, ...(cfg.apiKey ? { authorization: `Bearer ${cfg.apiKey}` } : {}) },
+    body: JSON.stringify({
+      model: cfg.model,
+      messages: chat,
+      max_completion_tokens: p.maxTokens,
+      stream: true,
+      // asks for a final usage chunk so token counts (and tokens/second) can be logged
+      stream_options: { include_usage: true },
+      ...effort,
+    }),
   };
 }
 
@@ -123,7 +152,11 @@ function networkError(e: unknown, p: CompletionParams): AiError {
   const code = err.code ?? err.cause?.code ?? '';
   if (code === 'EMDHUBBLOCKED') return new AiError('validation', 'That endpoint resolves to a private or local address, which is not allowed.');
   if (code === 'ENOTFOUND' || code === 'EAI_AGAIN') return new AiError('ai_upstream', 'Could not reach the endpoint (host name not found).');
-  if (code === 'ECONNREFUSED') return new AiError('ai_upstream', 'Could not reach the endpoint (connection refused).');
+  if (code === 'ECONNREFUSED') return new AiError('ai_upstream', 'Could not reach the endpoint (connection refused). Is the server running and listening on that port?');
+  if (code === 'ETIMEDOUT' || code === 'EHOSTUNREACH' || code === 'ENETUNREACH') {
+    return new AiError('ai_upstream', 'Could not reach the endpoint (no response from that address). Check the address and that the server is on a reachable network.');
+  }
+  if (code === 'ECONNRESET') return new AiError('ai_upstream', 'The connection to the model server was dropped.');
   if (/CERT|SSL|TLS/i.test(code) || /certificate/i.test(err.message ?? '')) {
     return new AiError('ai_upstream', 'The endpoint TLS certificate could not be verified.');
   }
@@ -156,6 +189,7 @@ export async function* streamCompletion(cfg: ResolvedProvider, p: CompletionPara
           throw new AiError(t === 'rate_limit_error' || t === 'overloaded_error' ? 'ai_rate_limited' : 'ai_upstream', scrub(String(j.error?.message ?? 'The provider reported an error.'), cfg.apiKey).slice(0, 300));
         }
         if (j.type === 'content_block_delta' && j.delta?.type === 'text_delta' && typeof j.delta.text === 'string') yield { delta: j.delta.text };
+        else if (j.type === 'content_block_delta' && j.delta?.type === 'thinking_delta') yield { thinking: true };
         else if (j.type === 'message_start' && j.message?.usage) yield { usage: { inputTokens: j.message.usage.input_tokens } };
         else if (j.type === 'message_delta') {
           if (j.delta?.stop_reason === 'max_tokens') yield { truncated: true };
@@ -165,6 +199,11 @@ export async function* streamCompletion(cfg: ResolvedProvider, p: CompletionPara
         if (j.error) throw new AiError('ai_upstream', scrub(String(j.error.message ?? 'The provider reported an error.'), cfg.apiKey).slice(0, 300));
         const text = j.choices?.[0]?.delta?.content;
         if (typeof text === 'string' && text) yield { delta: text };
+        else {
+          // Ollama / vLLM / DeepSeek stream hidden reasoning in a separate field before the answer starts
+          const d = j.choices?.[0]?.delta;
+          if ((typeof d?.reasoning === 'string' && d.reasoning) || (typeof d?.reasoning_content === 'string' && d.reasoning_content)) yield { thinking: true };
+        }
         if (j.choices?.[0]?.finish_reason === 'length') yield { truncated: true };
         if (j.usage) yield { usage: { inputTokens: j.usage.prompt_tokens, outputTokens: j.usage.completion_tokens } };
       }

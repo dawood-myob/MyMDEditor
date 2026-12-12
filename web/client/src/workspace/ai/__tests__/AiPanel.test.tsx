@@ -17,6 +17,8 @@ vi.mock('../AiStatusContext', () => ({
 
 const readyStatus = (over: Partial<AiStatus> = {}): AiStatus => ({
   available: true,
+  source: 'own',
+  reason: null,
   defaultProvider: 'openai',
   providers: [{ provider: 'openai', label: 'OpenAI', model: 'gpt-4.1' }],
   canConfigure: false,

@@ -52,6 +52,46 @@ export function isPrivateAddress(ip: string): boolean {
   return true;
 }
 
+/** Addresses that are never a legitimate LLM server, even on a private network (cloud metadata, link-local, unspecified, multicast/reserved). */
+export function isNeverAllowedAddress(ip: string): boolean {
+  const family = net.isIP(ip);
+  if (family === 4) {
+    const n = ipv4ToInt(ip);
+    return ((n >>> 24) === 0) || ((n >>> 16) === 0xa9fe) || ((n >>> 28) >= 0xe);
+  }
+  if (family === 6) {
+    const lower = ip.toLowerCase();
+    const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(lower);
+    if (mapped) return isNeverAllowedAddress(mapped[1]!);
+    if (lower === '::') return true;
+    const first = parseInt(lower.split(':')[0] || '0', 16);
+    return (first & 0xffc0) === 0xfe80 || (first & 0xff00) === 0xff00;
+  }
+  return true;
+}
+
+/**
+ * Validates the address of the shared (platform-level) model server. Only a platform administrator can set it, so loopback and
+ * private networks are allowed (that is the point: a model on the same network as the app), but not metadata/link-local ranges.
+ * A bare origin gets the OpenAI-compatible `/v1` path that Ollama and LM Studio both use.
+ */
+export function normalizeLocalEndpoint(raw: string): string {
+  let url: URL;
+  try {
+    url = new URL(raw.trim());
+  } catch {
+    throw new AiError('validation', 'Enter a full address such as http://192.168.1.20:11434/v1');
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new AiError('validation', 'The address must start with http:// or https://');
+  if (url.username || url.password) throw new AiError('validation', 'The address must not contain credentials; use the access key field instead');
+  if (url.search || url.hash) throw new AiError('validation', 'The address must not contain a query string or fragment');
+  const host = url.hostname.replace(/^\[|\]$/g, '');
+  if (!host) throw new AiError('validation', 'The address must include a host name or IP');
+  if (net.isIP(host) && isNeverAllowedAddress(host)) throw new AiError('validation', 'That address is not allowed (link-local, unspecified or multicast)');
+  const path = url.pathname.replace(/\/+$/, '');
+  return `${url.origin}${path === '' ? '/v1' : path}`;
+}
+
 const PRIVATE_NAME = /(^|\.)(localhost|local|internal|localdomain|lan|home\.arpa)$/i;
 
 /** Validates and normalises a user supplied endpoint URL (no credentials, query or fragment; https unless private endpoints are allowed). */
@@ -79,13 +119,20 @@ export function normalizeEndpoint(raw: string, allowPrivate: boolean): string {
 
 type LookupCallback = (err: NodeJS.ErrnoException | null, address: string | dns.LookupAddress[], family?: number) => void;
 
-/** DNS lookup that refuses non-public addresses at connection time (defeats DNS rebinding). */
-export function guardedLookup(allowPrivate: boolean) {
+/**
+ * How far an upstream request may reach: `false` = public internet only, `true` = anything (operator opted in via env),
+ * `'lan'` = private networks and loopback but never link-local/metadata/multicast (the shared local model).
+ */
+export type NetworkScope = boolean | 'lan';
+
+/** DNS lookup that refuses disallowed addresses at connection time (defeats DNS rebinding). */
+export function guardedLookup(allowPrivate: NetworkScope) {
   return (hostname: string, options: dns.LookupOptions, cb: LookupCallback): void => {
     dns.lookup(hostname, { ...options, all: true }, (err, addresses) => {
       if (err) return cb(err, [] as dns.LookupAddress[]);
       const list = addresses as dns.LookupAddress[];
-      const allowed = allowPrivate ? list : list.filter((a) => !isPrivateAddress(a.address));
+      const allowed =
+        allowPrivate === true ? list : allowPrivate === 'lan' ? list.filter((a) => !isNeverAllowedAddress(a.address)) : list.filter((a) => !isPrivateAddress(a.address));
       if (allowed.length === 0) {
         const e: NodeJS.ErrnoException = new Error(`Blocked connection to non-public address for ${hostname}`);
         e.code = 'EMDHUBBLOCKED';
@@ -108,10 +155,12 @@ export interface UpstreamInit {
   headers: Record<string, string>;
   body?: string;
   signal: AbortSignal;
-  allowPrivate: boolean;
+  allowPrivate: NetworkScope;
 }
 
-/** Minimal streaming HTTP client: no redirects, guarded DNS, abortable. */
+const CONNECT_TIMEOUT_MS = 10_000;
+
+/** Minimal streaming HTTP client: no redirects, guarded DNS, abortable, bounded connect time. */
 export function upstreamRequest(url: URL, init: UpstreamInit): Promise<UpstreamResponse> {
   return new Promise((resolve, reject) => {
     const mod = url.protocol === 'http:' ? http : https;
@@ -127,6 +176,14 @@ export function upstreamRequest(url: URL, init: UpstreamInit): Promise<UpstreamR
       (res) => resolve({ status: res.statusCode ?? 0, headers: res.headers, body: res }),
     );
     req.on('error', reject);
+    // An unreachable LAN address otherwise hangs for the OS connect timeout (20s+) with nothing to show for it.
+    req.on('socket', (socket) => {
+      if (!socket.connecting) return;
+      const timer = setTimeout(() => req.destroy(Object.assign(new Error('connect timed out'), { code: 'ETIMEDOUT' })), CONNECT_TIMEOUT_MS);
+      const clear = (): void => clearTimeout(timer);
+      socket.once('connect', clear);
+      socket.once('close', clear);
+    });
     if (payload) req.write(payload);
     req.end();
   });

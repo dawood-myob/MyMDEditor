@@ -1,9 +1,9 @@
 import { ApiError, UNAUTHORIZED_EVENT, type ApiErrorBody } from '../../api/client';
-import type { AiAction, AiChatMessage, AiProviderId } from '../../api/types';
+import type { AiAction, AiChatMessage, ChatProviderId } from '../../api/types';
 import { SseParser, type SseEvent } from './sse';
 
 export interface ChatRequest {
-  provider?: AiProviderId;
+  provider?: ChatProviderId;
   documentId?: string;
   documentContent?: string;
   selection?: string;

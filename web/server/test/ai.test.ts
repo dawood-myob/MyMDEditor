@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { SecretBox, keyHint } from '../src/modules/ai/secrets.js';
-import { isPrivateAddress, normalizeEndpoint } from '../src/modules/ai/net.js';
+import { isNeverAllowedAddress, isPrivateAddress, normalizeEndpoint, normalizeLocalEndpoint } from '../src/modules/ai/net.js';
 import { buildSystemPrompt } from '../src/modules/ai/prompt.js';
 import { Client, makeEnv, makeTenant, sleep, superadmin, waitFor, type Env, type Tenant } from './helpers.js';
 
@@ -20,6 +20,10 @@ class FakeLlm {
   status = 200;
   hold = false;
   truncate = false;
+  /** accept the request but never answer, like a model that is still loading */
+  silent = false;
+  /** stream hidden reasoning before the answer, like Ollama / DeepSeek */
+  reasoning = false;
   closedEarly = 0;
   private server = http.createServer((req, res) => {
     const chunks: Buffer[] = [];
@@ -32,6 +36,17 @@ class FakeLlm {
         body = null;
       }
       this.seen.push({ url: req.url ?? '', headers: req.headers, body });
+      if (req.method === 'GET' && (req.url ?? '').endsWith('/models')) {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ data: [{ id: 'local-model-a' }, { id: 'local-model-b' }] }));
+        return;
+      }
+      if (this.silent) {
+        res.on('close', () => {
+          if (!res.writableFinished) this.closedEarly++;
+        });
+        return;
+      }
       if (this.status !== 200) {
         res.writeHead(this.status, { 'content-type': 'application/json' });
         res.end(JSON.stringify({ error: { message: `upstream says ${this.status} for sk-secret-key-123456` } }));
@@ -48,6 +63,9 @@ class FakeLlm {
             ? `event: content_block_delta\ndata: ${JSON.stringify({ type: 'content_block_delta', delta: { type: 'text_delta', text } })}\n\n`
             : `data: ${JSON.stringify({ choices: [{ delta: { content: text } }] })}\n\n`,
         );
+      if (this.reasoning && !anthropic) {
+        res.write(`data: ${JSON.stringify({ choices: [{ delta: { reasoning: 'let me think' } }] })}\n\n`);
+      }
       send('Hello ');
       if (this.hold) return; // keep the stream open until the client goes away
       send('world');
@@ -58,6 +76,7 @@ class FakeLlm {
             : `data: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: 'length' }] })}\n\n`,
         );
       }
+      if (!anthropic) res.write(`data: ${JSON.stringify({ choices: [], usage: { prompt_tokens: 11, completion_tokens: 22 } })}\n\n`);
       res.end(anthropic ? 'event: message_stop\ndata: {"type":"message_stop"}\n\n' : 'data: [DONE]\n\n');
     });
   });
@@ -479,5 +498,335 @@ describe('AI limits and SSRF protection', () => {
     expect(blocked.status).toBe(429);
     expect(blocked.headers['retry-after']).toBeDefined();
     expect((await chat(T.viewer)).status).toBe(200);
+  });
+});
+
+describe('Shared model helpers', () => {
+  it('accepts LAN and loopback model servers but never link-local or unspecified ones', () => {
+    expect(normalizeLocalEndpoint('http://192.168.68.66:11434')).toBe('http://192.168.68.66:11434/v1');
+    expect(normalizeLocalEndpoint('http://192.168.68.66:11434/v1/')).toBe('http://192.168.68.66:11434/v1');
+    expect(normalizeLocalEndpoint('http://127.0.0.1:8000/openai/v1')).toBe('http://127.0.0.1:8000/openai/v1');
+    expect(normalizeLocalEndpoint('https://llm.corp.example/v1')).toBe('https://llm.corp.example/v1');
+    expect(() => normalizeLocalEndpoint('ftp://192.168.1.2')).toThrow(/http/);
+    expect(() => normalizeLocalEndpoint('not a url')).toThrow(/full address/);
+    expect(() => normalizeLocalEndpoint('http://user:pw@192.168.1.2')).toThrow(/credentials/);
+    expect(() => normalizeLocalEndpoint('http://192.168.1.2/v1?x=1')).toThrow(/query/);
+    expect(() => normalizeLocalEndpoint('http://169.254.169.254/latest')).toThrow(/not allowed/);
+    expect(() => normalizeLocalEndpoint('http://0.0.0.0:11434')).toThrow(/not allowed/);
+    expect(() => normalizeLocalEndpoint('http://[fe80::1]:11434')).toThrow(/not allowed/);
+  });
+
+  it('classifies never-allowed addresses', () => {
+    for (const a of ['0.0.0.0', '169.254.169.254', '224.0.0.1', '255.255.255.255', '::', 'fe80::1', 'ff02::1', '::ffff:169.254.1.1']) expect(isNeverAllowedAddress(a), a).toBe(true);
+    for (const a of ['127.0.0.1', '10.0.0.5', '192.168.68.66', '172.16.0.1', '::1', 'fd00::1', '8.8.8.8']) expect(isNeverAllowedAddress(a), a).toBe(false);
+  });
+});
+
+describe('Shared Cortexa model', () => {
+  let env: Env;
+  let llm: FakeLlm;
+  let sa: Client;
+  let A: Tenant;
+  let B: Tenant;
+  const KEY = 'local-secret-key-abcdef';
+  const bearer = `${'Bearer'} ${KEY}`;
+
+  beforeAll(async () => {
+    llm = new FakeLlm();
+    await llm.start();
+    // Private endpoints stay switched off: the shared model must not depend on that company-level opt-in.
+    env = await makeEnv({ AI_IDLE_TIMEOUT_SECONDS: '1' });
+    sa = await superadmin(env);
+    A = await makeTenant(env, sa, 'sha');
+    B = await makeTenant(env, sa, 'shb');
+  });
+  afterAll(async () => {
+    await env.close();
+    await llm.stop();
+  });
+
+  const chat = (c: Client, extra: Record<string, unknown> = {}) => c.post('/api/ai/chat', { messages: [{ role: 'user', content: 'Hi' }], ...extra });
+  const events = (text: string) => parseSse(text);
+
+  it('is for platform administrators only', async () => {
+    for (const c of [A.admin, A.editor, A.viewer]) {
+      expect((await c.get('/api/platform/ai/shared')).status).toBe(403);
+      expect((await c.put('/api/platform/ai/shared', { enabled: false })).status).toBe(403);
+      expect((await c.post('/api/platform/ai/shared/test', {})).status).toBe(403);
+      expect((await c.get('/api/platform/ai/logs')).status).toBe(403);
+      expect((await c.patch(`/api/platform/companies/${A.id}`, { sharedAiAllowed: true })).status).toBe(403);
+    }
+    expect((await new Client(env).get('/api/platform/ai/shared')).status).toBe(401);
+    const start = await sa.get('/api/platform/ai/shared');
+    expect(start.status).toBe(200);
+    expect(start.json.config).toMatchObject({ enabled: false, usable: false, reasoning: 'off', firstResponseTimeoutSeconds: 180, maxConcurrent: 3 });
+  });
+
+  it('validates the configuration', async () => {
+    const bad = async (body: Record<string, unknown>) => expect((await sa.put('/api/platform/ai/shared', body)).status, JSON.stringify(body)).toBe(400);
+    await bad({ enabled: true });
+    await bad({ endpoint: 'ftp://192.168.1.2' });
+    await bad({ endpoint: 'http://user:pw@192.168.1.2' });
+    await bad({ endpoint: 'http://169.254.169.254/latest' });
+    await bad({ firstResponseTimeoutSeconds: 5 });
+    await bad({ firstResponseTimeoutSeconds: 5000 });
+    await bad({ maxConcurrent: 0 });
+    await bad({ maxConcurrent: 99 });
+    await bad({ name: '' });
+    await bad({ reasoning: 'maximum' });
+    expect((await sa.get('/api/platform/ai/shared')).json.config.enabled).toBe(false);
+  });
+
+  it('stores the access key encrypted and never returns it', async () => {
+    const r = await sa.put('/api/platform/ai/shared', { name: "Dawood's model", endpoint: llm.url, model: 'local-model-a', apiKey: KEY, enabled: true });
+    expect(r.status).toBe(200);
+    expect(r.json).toMatchObject({ enabled: true, usable: true, name: "Dawood's model", endpoint: `${llm.url}/v1`, model: 'local-model-a', hasKey: true });
+    expect(r.text).not.toContain(KEY);
+    expect((await sa.get('/api/platform/ai/shared')).text).not.toContain(KEY);
+    const row = env.ctx.db.get<{ api_key_enc: string }>('SELECT api_key_enc FROM platform_llm WHERE id = 1');
+    expect(row!.api_key_enc).toBeTruthy();
+    expect(row!.api_key_enc).not.toContain(KEY);
+  });
+
+  it('tests the connection, listing models and timing the first answer', async () => {
+    llm.seen.length = 0;
+    const r = await sa.post('/api/platform/ai/shared/test', {});
+    expect(r.status).toBe(200);
+    expect(r.json.ok).toBe(true);
+    expect(r.json.models).toEqual(['local-model-a', 'local-model-b']);
+    expect(r.json.message).toMatch(/answered in \d+\.\d s/);
+    expect(typeof r.json.latencyMs).toBe('number');
+    const completion = llm.seen.find((s) => s.url === '/v1/chat/completions')!;
+    expect(completion.headers.authorization).toBe(bearer);
+    expect(completion.body.reasoning_effort).toBe('none');
+    expect((await sa.get('/api/platform/ai/shared')).json.config.lastTest).toMatchObject({ ok: true });
+    expect(r.text).not.toContain(KEY);
+  });
+
+  it('tests unsaved values without storing them, and explains unreachable servers', async () => {
+    const r = await sa.post('/api/platform/ai/shared/test', { endpoint: 'http://127.0.0.1:1', model: 'x' });
+    expect(r.status).toBe(200);
+    expect(r.json.ok).toBe(false);
+    expect(r.json.message).toMatch(/connection refused|reach/i);
+    expect((await sa.get('/api/platform/ai/shared')).json.config.model).toBe('local-model-a');
+    const bad = await sa.post('/api/platform/ai/shared/test', { endpoint: 'http://169.254.169.254' });
+    expect(bad.json.ok).toBe(false);
+    const noModel = await sa.post('/api/platform/ai/shared/test', { model: '' });
+    expect(noModel.json.ok).toBe(false);
+    expect(noModel.json.models).toContain('local-model-a');
+  });
+
+  it('notices a model that is busy thinking during the test', async () => {
+    llm.reasoning = true;
+    const r = await sa.post('/api/platform/ai/shared/test', {});
+    llm.reasoning = false;
+    expect(r.json.ok).toBe(true);
+    expect(r.json.message).toMatch(/thinking/i);
+  });
+
+  it('keeps the model hidden from companies until the platform allows them', async () => {
+    const s = await A.admin.get('/api/ai/settings');
+    expect(s.json.shared).toMatchObject({ allowed: false, available: false, name: null, model: null });
+    expect(s.json.source).toBe('own');
+    expect((await A.admin.put('/api/ai/settings', { source: 'shared' })).status).toBe(400);
+    expect((await chat(A.editor, { provider: 'shared' })).status).toBe(409);
+
+    const allow = await sa.patch(`/api/platform/companies/${A.id}`, { sharedAiAllowed: true });
+    expect(allow.status).toBe(200);
+    expect(allow.json.company.sharedAiAllowed).toBe(true);
+    expect((await sa.get('/api/platform/companies')).json.companies.find((c: any) => c.id === B.id).sharedAiAllowed).toBe(false);
+
+    const after = await A.admin.get('/api/ai/settings');
+    expect(after.json.shared).toMatchObject({ allowed: true, available: true, name: "Dawood's model", model: 'local-model-a' });
+    expect(after.text).not.toContain(llm.url);
+    expect(after.text).not.toContain(KEY);
+    expect((await B.admin.get('/api/ai/settings')).json.shared.allowed).toBe(false);
+    expect((await B.admin.put('/api/ai/settings', { source: 'shared' })).status).toBe(400);
+  });
+
+  it('lets a company choose the shared model and then uses it for chats', async () => {
+    const sw = await A.admin.put('/api/ai/settings', { source: 'shared' });
+    expect(sw.status).toBe(200);
+    expect(sw.json.source).toBe('shared');
+    const st = (await A.editor.get('/api/ai/status')).json;
+    expect(st).toMatchObject({ available: true, source: 'shared', defaultProvider: 'shared' });
+    expect(st.providers).toEqual([{ provider: 'shared', label: "Dawood's model", model: 'local-model-a' }]);
+
+    llm.seen.length = 0;
+    const r = await chat(A.editor);
+    expect(r.status).toBe(200);
+    const ev = events(r.text);
+    expect(ev[0]).toMatchObject({ event: 'meta', data: { provider: 'shared', model: 'local-model-a' } });
+    expect(ev.filter((e) => e.event === 'delta').map((e) => e.data.text).join('')).toBe('Hello world');
+    expect(ev.find((e) => e.event === 'done')?.data.usage).toEqual({ inputTokens: 11, outputTokens: 22 });
+    const sent = llm.seen[0]!;
+    expect(sent.url).toBe('/v1/chat/completions');
+    expect(sent.headers.authorization).toBe(bearer);
+    expect(sent.body.reasoning_effort).toBe('none');
+    expect(sent.body.stream_options).toEqual({ include_usage: true });
+  });
+
+  it('honours the thinking setting and hides reasoning output', async () => {
+    for (const [reasoning, expected] of [['default', undefined], ['low', 'low'], ['high', 'high'], ['off', 'none']] as const) {
+      await sa.put('/api/platform/ai/shared', { reasoning });
+      llm.seen.length = 0;
+      await chat(A.editor);
+      expect(llm.seen[0]!.body.reasoning_effort, reasoning).toBe(expected);
+    }
+    llm.reasoning = true;
+    const r = await chat(A.editor);
+    llm.reasoning = false;
+    expect(r.text).not.toContain('let me think');
+    expect(events(r.text).filter((e) => e.event === 'delta').map((e) => e.data.text).join('')).toBe('Hello world');
+  });
+
+  it('sends no authorization header when the server needs no key', async () => {
+    await sa.put('/api/platform/ai/shared', { clearKey: true });
+    llm.seen.length = 0;
+    await chat(A.editor);
+    expect(llm.seen[0]!.headers.authorization).toBeUndefined();
+    await sa.put('/api/platform/ai/shared', { apiKey: KEY });
+  });
+
+  it('records shared requests with timing for the platform and for the company', async () => {
+    await waitFor(() => (env.ctx.db.get<{ n: number }>("SELECT COUNT(*) AS n FROM ai_usage WHERE provider = 'shared'")?.n ?? 0) >= 3);
+    const p = await sa.get('/api/platform/ai/logs?limit=5');
+    expect(p.status).toBe(200);
+    expect(p.json.entries[0]).toMatchObject({ provider: 'shared', status: 'ok', company: { slug: 'sha' } });
+    expect(typeof p.json.entries[0].durationMs).toBe('number');
+    expect(typeof p.json.entries[0].firstTokenMs).toBe('number');
+    expect(p.json.entries[0].outputTokens).toBe(22);
+    expect(p.json.summary.total).toBeGreaterThanOrEqual(3);
+    expect('avgTokensPerSec' in p.json.summary).toBe(true);
+    const mine = await A.admin.get('/api/ai/logs?limit=5');
+    expect(mine.json.entries[0]).toMatchObject({ provider: 'shared' });
+    expect(JSON.stringify(p.json)).not.toContain('Hi');
+    const usage = (await sa.get('/api/platform/ai/shared')).json.usageByCompany;
+    expect(usage.find((u: any) => u.companyId === A.id).requests).toBeGreaterThanOrEqual(3);
+  });
+
+  it('never falls back to the company key when the shared model goes away', async () => {
+    await A.admin.put('/api/ai/providers/openai', { apiKey: 'sk-own-key-0123456789', model: 'gpt-x' });
+    await sa.put('/api/platform/ai/shared', { enabled: false });
+    llm.seen.length = 0;
+    const st = (await A.editor.get('/api/ai/status')).json;
+    expect(st).toMatchObject({ available: false, source: 'shared' });
+    expect(st.reason).toMatch(/switched off/);
+    const r = await chat(A.editor);
+    expect(r.status).toBe(409);
+    expect(r.json.error.details.reason).toBe('ai_shared_unavailable');
+    expect(llm.seen).toHaveLength(0);
+    expect((await A.admin.put('/api/ai/settings', { source: 'own' })).json.source).toBe('own');
+    await A.admin.put('/api/ai/settings', { source: 'own' });
+    await sa.put('/api/platform/ai/shared', { enabled: true });
+    await A.admin.put('/api/ai/settings', { source: 'shared' });
+  });
+
+  it('stops using the model for a company as soon as access is withdrawn', async () => {
+    await sa.patch(`/api/platform/companies/${A.id}`, { sharedAiAllowed: false });
+    const st = (await A.editor.get('/api/ai/status')).json;
+    expect(st.available).toBe(false);
+    expect(st.reason).toMatch(/administrator/);
+    llm.seen.length = 0;
+    expect((await chat(A.editor)).status).toBe(409);
+    expect(llm.seen).toHaveLength(0);
+    await sa.patch(`/api/platform/companies/${A.id}`, { sharedAiAllowed: true });
+    expect((await chat(A.editor)).status).toBe(200);
+  });
+
+  it('caps simultaneous requests so a busy GPU is not silently queued', async () => {
+    await sa.put('/api/platform/ai/shared', { maxConcurrent: 1 });
+    await env.app.listen({ port: 0, host: '127.0.0.1' });
+    const port = (env.app.server.address() as AddressInfo).port;
+    llm.hold = true;
+    llm.closedEarly = 0;
+    const ac = new AbortController();
+    const first = await fetch(`http://127.0.0.1:${port}/api/ai/chat`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-requested-with': 'mdhub', cookie: A.editor.cookie },
+      body: JSON.stringify({ messages: [{ role: 'user', content: 'Hi' }] }),
+      signal: ac.signal,
+    });
+    expect(first.status).toBe(200);
+    const reader = first.body!.getReader();
+    expect(new TextDecoder().decode((await reader.read()).value)).toContain('event: meta');
+
+    const busy = await chat(A.viewer);
+    expect(busy.status).toBe(409);
+    expect(busy.json.error.details.reason).toBe('ai_shared_busy');
+    expect((await sa.get('/api/platform/ai/shared')).json.activeRequests).toBe(1);
+
+    ac.abort();
+    await reader.cancel().catch(() => undefined);
+    await waitFor(() => llm.closedEarly > 0);
+    llm.hold = false;
+    await waitFor(() => env.ctx.db.get<{ n: number }>("SELECT COUNT(*) AS n FROM ai_usage WHERE provider = 'shared' AND status = 'aborted'")?.n === 1);
+    expect((await chat(A.viewer)).status).toBe(200);
+    await sa.put('/api/platform/ai/shared', { maxConcurrent: 3 });
+  });
+
+  it('gives up when the model never starts answering, closes the connection and frees the slot', async () => {
+    env.ctx.db.run('UPDATE platform_llm SET first_response_timeout_s = 1');
+    llm.silent = true;
+    llm.closedEarly = 0;
+    const started = Date.now();
+    const r = await chat(A.editor);
+    llm.silent = false;
+    const waited = Date.now() - started;
+    const err = events(r.text).find((e) => e.event === 'error');
+    expect(err?.data.code).toBe('ai_stalled');
+    expect(err?.data.message).toMatch(/did not start answering within 1 seconds/);
+    expect(err?.data.message).toMatch(/avoid wasting/);
+    expect(waited).toBeGreaterThanOrEqual(900);
+    expect(waited).toBeLessThan(8000);
+    await waitFor(() => llm.closedEarly > 0);
+    await waitFor(() => env.ctx.db.get<{ n: number }>("SELECT COUNT(*) AS n FROM ai_usage WHERE error_code = 'ai_stalled'")?.n === 1);
+    expect((await sa.get('/api/platform/ai/shared')).json.activeRequests).toBe(0);
+    expect((await sa.get('/api/platform/ai/logs?limit=1')).json.entries[0]).toMatchObject({ status: 'error', errorCode: 'ai_stalled' });
+    env.ctx.db.run('UPDATE platform_llm SET first_response_timeout_s = 180');
+    expect((await chat(A.editor)).status).toBe(200);
+  });
+
+  it('gives up when the answer stops part-way through, keeping what already arrived', async () => {
+    llm.hold = true;
+    llm.closedEarly = 0;
+    const r = await chat(A.editor);
+    llm.hold = false;
+    const ev = events(r.text);
+    expect(ev.filter((e) => e.event === 'delta').map((e) => e.data.text).join('')).toBe('Hello ');
+    const err = ev.find((e) => e.event === 'error');
+    expect(err?.data.code).toBe('ai_stalled');
+    expect(err?.data.message).toMatch(/stopped responding for 1 seconds/);
+    await waitFor(() => llm.closedEarly > 0);
+  });
+
+  it('does not treat a model that is thinking as stalled', async () => {
+    llm.reasoning = true;
+    const r = await chat(A.editor);
+    llm.reasoning = false;
+    expect(events(r.text).some((e) => e.event === 'done')).toBe(true);
+  });
+});
+
+describe('AI stall protection for companies own providers', () => {
+  it('cancels a request that never starts answering', async () => {
+    const llm = new FakeLlm();
+    await llm.start();
+    const env = await makeEnv({ AI_ALLOW_PRIVATE_ENDPOINTS: 'true', AI_FIRST_TOKEN_TIMEOUT_SECONDS: '1' });
+    try {
+      const sa = await superadmin(env);
+      const T = await makeTenant(env, sa, 'own');
+      await T.admin.put('/api/ai/providers/openai', { apiKey: 'sk-test-key-0123456789', model: 'm', endpoint: llm.url });
+      llm.silent = true;
+      const r = await T.editor.post('/api/ai/chat', { messages: [{ role: 'user', content: 'Hi' }] });
+      const err = parseSse(r.text).find((e) => e.event === 'error');
+      expect(err?.data.code).toBe('ai_stalled');
+      expect(err?.data.message).toMatch(/did not start answering within 1 seconds/);
+      expect(err?.data.message).not.toMatch(/local model/);
+      await waitFor(() => llm.closedEarly > 0);
+    } finally {
+      await env.close();
+      await llm.stop();
+    }
   });
 });

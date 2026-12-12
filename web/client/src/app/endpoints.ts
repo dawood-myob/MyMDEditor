@@ -17,7 +17,7 @@ export interface UserPatch { displayName?: string; role?: ManagedRole; disabled?
 export const platformApi = {
   list: () => api.get<{ companies: Company[] }>('/api/platform/companies').then((r) => r.companies),
   create: (input: NewCompanyInput) => api.post<{ company: Company }>('/api/platform/companies', input).then((r) => r.company),
-  update: (id: string, patch: { name?: string; disabled?: boolean }) =>
+  update: (id: string, patch: { name?: string; disabled?: boolean; sharedAiAllowed?: boolean }) =>
     api.patch<{ company: Company }>(`/api/platform/companies/${encodeURIComponent(id)}`, patch).then((r) => r.company),
   remove: (id: string, slug: string) =>
     api.del(`/api/platform/companies/${encodeURIComponent(id)}?confirm=${encodeURIComponent(slug)}`),

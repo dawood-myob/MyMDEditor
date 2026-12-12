@@ -82,6 +82,7 @@ export function makeCompany(overrides: Partial<Company> = {}): Company {
     disabled: false,
     userCount: 3,
     documentCount: 12,
+    sharedAiAllowed: false,
     createdAt: '2025-01-01T00:00:00.000Z',
     ...overrides,
   };

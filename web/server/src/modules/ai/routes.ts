@@ -4,18 +4,32 @@ import { z } from 'zod';
 import type { AppContext } from '../../context.js';
 import { errors } from '../../lib/errors.js';
 import { parse, zId } from '../../lib/schema.js';
-import { requireAuth, requireWorkspace } from '../../auth/guard.js';
+import { requireAuth, requireWorkspace, requirePermission } from '../../auth/guard.js';
 import { ACTIONS } from './prompt.js';
-import { PROVIDER_IDS } from './providers.js';
+import { PROVIDER_IDS, REASONING_MODES, type ReasoningMode } from './providers.js';
 import type { AiService } from './service.js';
 
 const providerId = z.enum(PROVIDER_IDS as [string, ...string[]]) as unknown as z.ZodType<'openai' | 'anthropic' | 'copilot'>;
+const chatProviderId = z.union([providerId, z.literal('shared')]);
 const providerParams = z.object({ provider: providerId });
 
 const settingsBody = z.object({
   enabled: z.boolean().optional(),
+  source: z.enum(['own', 'shared']).optional(),
   defaultProvider: providerId.nullable().optional(),
   guidelines: z.string().max(4000).optional(),
+});
+
+const sharedBody = z.object({
+  enabled: z.boolean().optional(),
+  name: z.string().max(60).optional(),
+  endpoint: z.string().max(500).optional(),
+  model: z.string().max(100).optional(),
+  apiKey: z.string().max(500).optional(),
+  clearKey: z.boolean().optional(),
+  reasoning: z.enum(REASONING_MODES as unknown as [ReasoningMode, ...ReasoningMode[]]).optional(),
+  firstResponseTimeoutSeconds: z.number().int().optional(),
+  maxConcurrent: z.number().int().optional(),
 });
 
 const providerBody = z.object({
@@ -32,7 +46,7 @@ const MAX_MESSAGES_CHARS = 200_000;
 
 function chatSchema(maxDocChars: number) {
   return z.object({
-    provider: providerId.optional(),
+    provider: chatProviderId.optional(),
     documentId: zId.optional(),
     documentContent: z.string().max(maxDocChars).optional(),
     selection: z.string().max(MAX_SELECTION).optional(),
@@ -55,6 +69,28 @@ function requireCompanyAdmin(req: FastifyRequest): { companyId: string; userId: 
 export function aiRoutes(ctx: AppContext, svc: AiService) {
   const chatBody = chatSchema(ctx.config.quotas.maxDocBytes);
   return async (app: FastifyInstance): Promise<void> => {
+    // ----- platform administrators: the shared Cortexa model -----
+    app.get('/api/platform/ai/shared', async (req) => {
+      requirePermission(req, 'platform.manage');
+      return { config: svc.shared.config(), activeRequests: svc.shared.activeRequests, usageByCompany: svc.getSharedUsageByCompany() };
+    });
+
+    app.put('/api/platform/ai/shared', async (req) => {
+      requirePermission(req, 'platform.manage');
+      return svc.saveShared(parse(sharedBody, req.body));
+    });
+
+    app.post('/api/platform/ai/shared/test', async (req) => {
+      const auth = requirePermission(req, 'platform.manage');
+      return svc.testShared(auth.user.id, parse(sharedBody, req.body ?? {}));
+    });
+
+    app.get('/api/platform/ai/logs', async (req) => {
+      requirePermission(req, 'platform.manage');
+      const { limit } = parse(z.object({ limit: z.coerce.number().int().min(1).max(200).default(50) }), req.query);
+      return svc.getSharedLogs(limit);
+    });
+
     app.get('/api/ai/status', async (req) => {
       const { auth, companyId } = requireWorkspace(req, 'workspace.read');
       return svc.getStatus(companyId, auth.user.role === 'admin');

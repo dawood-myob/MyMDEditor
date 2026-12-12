@@ -15,6 +15,7 @@ const createSchema = z.object({
 const patchSchema = z.object({
   name: z.string().trim().min(1).max(100).optional(),
   disabled: z.boolean().optional(),
+  sharedAiAllowed: z.boolean().optional(),
 });
 
 const deleteQuery = z.object({ confirm: z.string().optional() });

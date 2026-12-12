@@ -225,19 +225,24 @@ interface AiStatus {                                  // safe for every company 
 |---|---|---|
 | `GET /api/ai/status` | any company user | `200 AiStatus` |
 | `GET /api/ai/settings` | admin | `200 AiSettings` |
-| `PUT /api/ai/settings` | admin | `{ enabled?, defaultProvider?: AiProviderId\|null, guidelines? }` -> `200 AiSettings` |
+| `PUT /api/ai/settings` | admin | `{ enabled?, source?: 'own'\|'shared', defaultProvider?: AiProviderId\|null, guidelines? }` -> `200 AiSettings`. `source: 'shared'` needs the shared model to be allowed for the company and ready, otherwise `400`. `AiSettings.shared` is `{ allowed, available, name, model, reason }` (name and model are hidden until the company is allowed). |
 | `PUT /api/ai/providers/:provider` | admin | `{ apiKey?: string (omit = keep the stored key; 8-500 chars), clearKey?: boolean, model?: string (<=100), endpoint?: string\|null, apiVersion?: string\|null, enabled?: boolean }` -> `200 AiProviderConfig`. The first provider configured with a key becomes `defaultProvider` automatically. |
 | `DELETE /api/ai/providers/:provider` | admin | removes key + config -> `204` |
 | `POST /api/ai/providers/:provider/test` | admin | optional body with the same fields as PUT to test **unsaved** values (an omitted `apiKey` falls back to the stored key). Sends one tiny real completion. Always `200 { ok: boolean, message: string, latencyMs: number\|null, model: string }` (provider failures are reported as `ok:false` with a friendly message such as "The provider rejected the API key", never as an HTTP error). If the tested values equal the stored config, the result is saved as `lastTest`. |
 | `POST /api/ai/chat` | any company user (`workspace.read`) | see below |
+| `GET /api/platform/ai/shared` | platform admin (`platform.manage`) | `200 { config: SharedLlmConfig, activeRequests, usageByCompany: { companyId, requests, errors }[] }` (the access key is never returned, only `hasKey`/`keyHint`) |
+| `PUT /api/platform/ai/shared` | platform admin | `{ enabled?, name? (1-60), endpoint? (http(s) URL on a private/LAN or local host), model?, apiKey?, clearKey?, reasoning?: 'default'\|'off'\|'low'\|'medium'\|'high', firstResponseTimeoutSeconds? (10-900), maxConcurrent? (1-16) }` -> `200 SharedLlmConfig` |
+| `POST /api/platform/ai/shared/test` | platform admin | optional body as PUT to test **unsaved** values. Lists `/models`, runs a tiny completion (capped at 90 s) and returns `200 { ok, message, latencyMs, model, models[] }`. Rate limited. |
+| `GET /api/platform/ai/logs?limit=` | platform admin | `200 AiLogs` for requests that used the shared model (all companies; entries carry `company` and `tokensPerSec`) |
+| `PATCH /api/platform/companies/:id` | platform admin | also accepts `sharedAiAllowed: boolean` (lets that company choose the shared model; turning it off pauses AI for a company that chose the shared model until it switches back to its own key) |
 
-Errors: `403 forbidden` for non-admins on settings endpoints; `409 conflict` (`details.reason = "ai_not_configured"`) when the chat is requested with no usable provider; `429 rate_limited` (per-user, `AI_RATE_LIMIT_PER_MIN`, default 20/min, and max 2 concurrent streams); `400 validation` for invalid endpoint (must be https and a public host, see `AI_ALLOW_PRIVATE_ENDPOINTS`).
+Errors: `403 forbidden` for non-admins on settings endpoints; `409 conflict` (`details.reason = "ai_not_configured"`) when the chat is requested with no usable provider; `409 conflict` with `details.reason = "ai_shared_unavailable"` (the shared model is off, withdrawn or not allowed; there is **no** fallback to the company's own key) or `"ai_shared_busy"` (concurrency cap reached; nothing was started); `429 rate_limited` (per-user, `AI_RATE_LIMIT_PER_MIN`, default 20/min, and max 2 concurrent streams); `400 validation` for invalid endpoint (must be https and a public host, see `AI_ALLOW_PRIVATE_ENDPOINTS`).
 
 ### Chat (streaming)
 
 `POST /api/ai/chat` body:
 ```ts
-{ provider?: AiProviderId,                // default = company default
+{ provider?: AiProviderId | 'shared',    // default = company default
   documentId?: string,                    // optional; must belong to the caller's company (404 otherwise); used for the file name/path in the prompt
   documentContent?: string,               // the LIVE editor text (<= MAX_DOC_MB); if omitted and documentId is set the stored content is used
   selection?: string,                     // currently selected text in the editor (<= 100k chars)
@@ -249,7 +254,7 @@ Responses: validation / auth / config errors are normal JSON errors (status != 2
 * `event: meta` data `{ provider, model }`
 * `event: delta` data `{ text }` (many)
 * `event: done` data `{ usage?: { inputTokens?: number, outputTokens?: number } }`
-* `event: error` data `{ code, message }` (upstream failure after the stream started, e.g. `ai_auth`, `ai_rate_limited`, `ai_model_not_found`, `ai_upstream`, `ai_timeout`); the stream then ends.
+* `event: error` data `{ code, message }` (upstream failure after the stream started, e.g. `ai_auth`, `ai_rate_limited`, `ai_model_not_found`, `ai_upstream`, `ai_timeout`, `ai_stalled` = nothing arrived in time or the model went quiet mid-answer, and the upstream request was aborted); the stream then ends.
 
 Closing the connection (client abort) cancels the upstream request.
 
@@ -262,7 +267,7 @@ Closing the connection (client abort) cancels the upstream request.
 ```
 Content inside the tag is raw markdown (no extra code fence around it). While streaming the closing tag may not have arrived yet (the client must tolerate an unterminated block and show it as "drafting...").
 
-New env vars: `MDHUB_SECRET_KEY` (optional; any string, used to derive the key that encrypts provider API keys; if unset a random key is generated once into `DATA_DIR/.mdhub-secret` with mode 0600 - back it up together with the database or keys must be re-entered), `AI_RATE_LIMIT_PER_MIN` (20), `AI_MAX_OUTPUT_TOKENS` (16384), `AI_TIMEOUT_SECONDS` (300), `AI_ALLOW_PRIVATE_ENDPOINTS` (false: custom endpoints must be public https hosts; set true to allow http / private addresses such as a local Ollama or LM Studio).
+New env vars: `MDHUB_SECRET_KEY` (optional; any string, used to derive the key that encrypts provider API keys; if unset a random key is generated once into `DATA_DIR/.mdhub-secret` with mode 0600 - back it up together with the database or keys must be re-entered), `AI_RATE_LIMIT_PER_MIN` (20), `AI_MAX_OUTPUT_TOKENS` (16384), `AI_TIMEOUT_SECONDS` (300), `AI_FIRST_TOKEN_TIMEOUT_SECONDS` (180), `AI_IDLE_TIMEOUT_SECONDS` (90), `AI_ALLOW_PRIVATE_ENDPOINTS` (false: custom endpoints must be public https hosts; set true to allow http / private addresses such as a local Ollama or LM Studio).
 
 ## Public API v1 and MCP server (additive extension)
 

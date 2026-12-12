@@ -10,12 +10,13 @@ interface CompanyRow {
   name: string;
   slug: string;
   disabled: number;
+  shared_llm_allowed: number;
   created_at: string;
   user_count: number;
   document_count: number;
 }
 
-const COMPANY_SELECT = `SELECT c.id, c.name, c.slug, c.disabled, c.created_at,
+const COMPANY_SELECT = `SELECT c.id, c.name, c.slug, c.disabled, c.shared_llm_allowed, c.created_at,
   (SELECT COUNT(*) FROM users u WHERE u.company_id = c.id) AS user_count,
   (SELECT COUNT(*) FROM documents d WHERE d.company_id = c.id) AS document_count
   FROM companies c`;
@@ -27,6 +28,7 @@ const toCompany = (r: CompanyRow): Company => ({
   disabled: !!r.disabled,
   userCount: r.user_count,
   documentCount: r.document_count,
+  sharedAiAllowed: r.shared_llm_allowed === 1,
   createdAt: r.created_at,
 });
 
@@ -120,10 +122,11 @@ export class CompanyService {
     return this.require(id);
   }
 
-  update(id: string, input: { name?: string; disabled?: boolean }): Company {
+  update(id: string, input: { name?: string; disabled?: boolean; sharedAiAllowed?: boolean }): Company {
     const { db, sessions, disconnect } = this.ctx;
     this.require(id);
     if (input.name !== undefined) db.run('UPDATE companies SET name = ? WHERE id = ?', input.name.trim(), id);
+    if (input.sharedAiAllowed !== undefined) db.run('UPDATE companies SET shared_llm_allowed = ? WHERE id = ?', input.sharedAiAllowed ? 1 : 0, id);
     if (input.disabled !== undefined) {
       db.run('UPDATE companies SET disabled = ? WHERE id = ?', input.disabled ? 1 : 0, id);
       if (input.disabled) {

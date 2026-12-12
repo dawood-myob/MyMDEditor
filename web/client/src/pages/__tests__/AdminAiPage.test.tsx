@@ -22,6 +22,8 @@ const provider = (p: AiProviderConfig['provider'], over: Partial<AiProviderConfi
 
 const settings = (over: Partial<AiSettings> = {}): AiSettings => ({
   enabled: true,
+  source: 'own',
+  shared: { allowed: false, available: false, name: null, model: null, reason: null },
   defaultProvider: 'openai',
   guidelines: 'Be brief.',
   providers: [

@@ -13,6 +13,7 @@ import PlatformPage from './pages/PlatformPage';
 
 const WorkspacePage = lazy(() => import('./workspace/WorkspacePage'));
 const AdminAiPage = lazy(() => import('./pages/AdminAiPage'));
+const SharedAiPage = lazy(() => import('./pages/SharedAiPage'));
 const AdminApiPage = lazy(() => import('./pages/AdminApiPage'));
 const DevelopersPage = lazy(() => import('./site/DevelopersPage'));
 const AboutPage = lazy(() => import('./site/ContentPages').then((m) => ({ default: m.AboutPage })));
@@ -46,6 +47,16 @@ export default function App() {
       <Route path="/login" element={<RedirectIfSignedIn><LoginPage /></RedirectIfSignedIn>} />
       <Route path="/change-password" element={<RequireAuth><ChangePasswordPage /></RequireAuth>} />
       <Route path="/platform" element={<RequireAuth roles={['superadmin']}><PlatformPage /></RequireAuth>} />
+      <Route
+        path="/platform/ai"
+        element={
+          <RequireAuth roles={['superadmin']}>
+            <Suspense fallback={<Splash label="Loading shared AI…" />}>
+              <SharedAiPage />
+            </Suspense>
+          </RequireAuth>
+        }
+      />
       <Route
         path="/platform/companies/:companyId"
         element={<RequireAuth roles={['superadmin']}><CompanyDetailPage /></RequireAuth>}

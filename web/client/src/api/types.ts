@@ -20,6 +20,8 @@ export interface Company {
   disabled: boolean;
   userCount: number;
   documentCount: number;
+  /** the platform lets this company use the shared Cortexa AI model */
+  sharedAiAllowed: boolean;
   createdAt: string;
 }
 
@@ -54,6 +56,10 @@ export interface SearchHit { documentId: string; name: string; path: string; sni
 export interface TreeResponse { folders: Folder[]; documents: DocumentMeta[] }
 
 export type AiProviderId = 'openai' | 'anthropic' | 'copilot';
+/** `shared` is the Cortexa-hosted model that the platform administrator offers to companies. */
+export type ChatProviderId = AiProviderId | 'shared';
+export type AiSource = 'own' | 'shared';
+export type ReasoningMode = 'default' | 'off' | 'low' | 'medium' | 'high';
 
 export interface AiProviderConfig {
   provider: AiProviderId;
@@ -70,9 +76,11 @@ export interface AiProviderConfig {
 
 export interface AiSettings {
   enabled: boolean;
+  source: AiSource;
   defaultProvider: AiProviderId | null;
   guidelines: string;
   providers: AiProviderConfig[];
+  shared: { allowed: boolean; available: boolean; name: string | null; model: string | null; reason: string | null };
   usage: { requests30d: number; byProvider: Record<string, number> };
 }
 
@@ -80,6 +88,7 @@ export interface AiLogEntry {
   id: number;
   at: string;
   user: string | null;
+  company: { name: string; slug: string } | null;
   provider: string;
   model: string;
   action: string | null;
@@ -91,20 +100,48 @@ export interface AiLogEntry {
   outputTokens: number | null;
   inputChars: number;
   outputChars: number;
+  tokensPerSec: number | null;
   errorCode: string | null;
   errorMessage: string | null;
 }
 
 export interface AiLogs {
   entries: AiLogEntry[];
-  summary: { total: number; ok: number; error: number; aborted: number; truncated: number; avgFirstTokenMs: number | null; avgDurationMs: number | null };
+  summary: {
+    total: number;
+    ok: number;
+    error: number;
+    aborted: number;
+    truncated: number;
+    avgFirstTokenMs: number | null;
+    avgDurationMs: number | null;
+    avgTokensPerSec: number | null;
+  };
 }
 
 export interface AiStatus {
   available: boolean;
-  defaultProvider: AiProviderId | null;
-  providers: { provider: AiProviderId; label: string; model: string }[];
+  source: AiSource;
+  defaultProvider: ChatProviderId | null;
+  providers: { provider: ChatProviderId; label: string; model: string }[];
   canConfigure: boolean;
+  /** why AI is unavailable when it is not simply a missing key */
+  reason: string | null;
+}
+
+export interface SharedLlmConfig {
+  enabled: boolean;
+  name: string;
+  endpoint: string | null;
+  model: string;
+  hasKey: boolean;
+  keyHint: string | null;
+  reasoning: ReasoningMode;
+  firstResponseTimeoutSeconds: number;
+  maxConcurrent: number;
+  usable: boolean;
+  updatedAt: string | null;
+  lastTest: { ok: boolean; at: string; message: string; latencyMs: number | null } | null;
 }
 
 export type AiAction =

@@ -15,6 +15,7 @@ const BY_CODE: Record<string, string> = {
   ai_timeout: 'The AI provider took too long to answer. Try again, or use a smaller selection.',
   ai_key_unreadable: 'The stored API key could not be read. Ask your company admin to enter it again.',
   rate_limited: 'Slow down — you are sending AI requests too quickly. Wait a few seconds and try again.',
+  ai_shared_busy: 'The shared AI model is busy with other requests right now. Wait a moment and try again; nothing was used.',
 };
 
 /** Turns any failure of a chat request into the message shown in the error row. */
@@ -27,6 +28,10 @@ export function describeChatError(err: unknown): ChatErrorInfo {
     const reason = (err.details as { reason?: unknown } | undefined)?.reason;
     if (err.status === 409 && reason === 'ai_not_configured') {
       return { code: 'ai_not_configured', message: "AI isn't set up for your company yet.", notConfigured: true };
+    }
+
+    if (err.status === 409 && reason === 'ai_shared_unavailable') {
+      return { code: 'ai_shared_unavailable', message: err.message || 'The shared AI model is not available right now.', notConfigured: true };
     }
 
     if (err.status === 429 || err.code === 'rate_limited') {

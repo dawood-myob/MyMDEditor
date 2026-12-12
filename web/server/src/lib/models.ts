@@ -20,6 +20,8 @@ export interface Company {
   disabled: boolean;
   userCount: number;
   documentCount: number;
+  /** the platform administrator lets this company use the shared Cortexa AI model */
+  sharedAiAllowed: boolean;
   createdAt: string;
 }
 

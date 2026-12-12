@@ -41,6 +41,8 @@ export interface Config {
     rateLimitPerMin: number;
     maxOutputTokens: number;
     timeoutSeconds: number;
+    firstTokenTimeoutSeconds: number;
+    idleTimeoutSeconds: number;
     allowPrivateEndpoints: boolean;
   };
   api: {
@@ -113,6 +115,8 @@ export function loadConfig(env: Env = process.env): Config {
       rateLimitPerMin: num(env.AI_RATE_LIMIT_PER_MIN, 20, 1),
       maxOutputTokens: num(env.AI_MAX_OUTPUT_TOKENS, 16384, 16),
       timeoutSeconds: num(env.AI_TIMEOUT_SECONDS, 300, 5),
+      firstTokenTimeoutSeconds: num(env.AI_FIRST_TOKEN_TIMEOUT_SECONDS, 180, 1),
+      idleTimeoutSeconds: num(env.AI_IDLE_TIMEOUT_SECONDS, 90, 1),
       allowPrivateEndpoints: bool(env.AI_ALLOW_PRIVATE_ENDPOINTS, false),
     },
     api: {
