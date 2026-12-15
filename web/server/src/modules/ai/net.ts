@@ -31,6 +31,25 @@ const V4_BLOCKS: [string, number][] = [
   ['224.0.0.0', 3],
 ];
 
+/** The eight 16-bit groups of an IPv6 address (any notation, including `::` and a dotted tail), or null when it does not parse. */
+function ipv6Groups(ip: string): number[] | null {
+  let s = ip.toLowerCase().split('%')[0]!;
+  const dotted = /(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/.exec(s);
+  if (dotted) {
+    const n = ipv4ToInt(dotted[1]!);
+    s = `${s.slice(0, dotted.index)}${(n >>> 16).toString(16)}:${(n & 0xffff).toString(16)}`;
+  }
+  const halves = s.split('::');
+  if (halves.length > 2) return null;
+  const parse = (h: string): number[] => (h === '' ? [] : h.split(':').map((g) => parseInt(g, 16)));
+  const head = parse(halves[0]!);
+  const tail = halves.length === 2 ? parse(halves[1]!) : [];
+  const fill = halves.length === 2 ? 8 - head.length - tail.length : 0;
+  if (fill < 0) return null;
+  const all = [...head, ...new Array<number>(fill).fill(0), ...tail];
+  return all.length === 8 && all.every((g) => Number.isFinite(g)) ? all : null;
+}
+
 /** True for loopback, private, link-local, multicast and other non-public addresses. */
 export function isPrivateAddress(ip: string): boolean {
   const family = net.isIP(ip);
@@ -42,11 +61,13 @@ export function isPrivateAddress(ip: string): boolean {
     });
   }
   if (family === 6) {
-    const lower = ip.toLowerCase();
-    const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(lower);
-    if (mapped) return isPrivateAddress(mapped[1]!);
-    if (lower === '::' || lower === '::1') return true;
-    const first = parseInt(lower.split(':')[0] || '0', 16);
+    const g = ipv6Groups(ip);
+    if (!g) return true;
+    // IPv4-mapped (::ffff:a.b.c.d, also written ::ffff:a00:1) and IPv4-compatible forms are judged by the IPv4 address inside
+    if (g.slice(0, 5).every((x) => x === 0) && (g[5] === 0xffff || g[5] === 0)) {
+      return isPrivateAddress(`${g[6]! >> 8}.${g[6]! & 255}.${g[7]! >> 8}.${g[7]! & 255}`);
+    }
+    const first = g[0]!;
     return (first & 0xfe00) === 0xfc00 || (first & 0xffc0) === 0xfe80 || (first & 0xff00) === 0xff00;
   }
   return true;

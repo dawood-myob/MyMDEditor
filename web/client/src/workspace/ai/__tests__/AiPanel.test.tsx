@@ -302,3 +302,131 @@ describe('AiPanel', () => {
     expect(Object.keys(localStorage).some((k) => k.startsWith('mdhub.ai.chat.v1.editor-id.'))).toBe(true);
   });
 });
+
+describe('AiPanel web access', () => {
+  const withSearch = () => readyStatus({ web: { reading: true, search: { provider: 'tavily', label: 'Tavily' } } });
+  const toggle = () => screen.getByRole('button', { name: 'Search the web' });
+
+  it('hides the Search the web switch when no search service is set up (or the server does not know about it)', () => {
+    setup('editor', readyStatus());
+    expect(screen.queryByRole('button', { name: 'Search the web' })).toBeNull();
+    cleanup();
+    setup('editor', readyStatus({ web: { reading: true, search: null } }));
+    expect(screen.queryByRole('button', { name: 'Search the web' })).toBeNull();
+  });
+
+  it('does not ask for a web search unless the switch is on, and only for free-form questions', async () => {
+    const s = controlledStream();
+    setup('editor', withSearch());
+    expect(toggle()).toHaveAttribute('aria-pressed', 'false');
+    await ask('What is the latest Node.js version');
+    await waitFor(() => expect(s.signal()).toBeDefined());
+    expect(s.body()).not.toHaveProperty('webSearch');
+    await act(async () => {
+      s.push(sse('done', {}));
+      s.end();
+    });
+    await waitFor(() => expect(screen.getByLabelText('Send message')).toBeInTheDocument());
+
+    const s2 = controlledStream();
+    fireEvent.click(toggle());
+    expect(toggle()).toHaveAttribute('aria-pressed', 'true');
+    await ask('What is the latest Node.js version');
+    await waitFor(() => expect(s2.signal()).toBeDefined());
+    expect(s2.body()).toMatchObject({ action: 'custom', webSearch: true });
+  });
+
+  it('is not remembered between sessions, because every search shares the question with a third party', () => {
+    setup('editor', withSearch());
+    fireEvent.click(toggle());
+    cleanup();
+    setup('editor', withSearch());
+    expect(toggle()).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('shows what is happening, then the sources and anything that could not be read', async () => {
+    const s = controlledStream();
+    setup('editor', withSearch());
+    await ask('Write about https://tunely.example/product and https://down.example/x');
+    await waitFor(() => expect(s.signal()).toBeDefined());
+    await act(async () => {
+      s.push(sse('meta', { provider: 'openai', model: 'gpt-4.1' }));
+      s.push(sse('web', { reading: 2, searching: false }));
+    });
+    expect(await screen.findByText('Reading 2 links…')).toBeInTheDocument();
+
+    await act(async () => {
+      s.push(
+        sse('sources', {
+          sources: [
+            { kind: 'page', title: 'Tunely', url: 'https://www.tunely.example/product' },
+            { kind: 'page', title: 'Bad', url: 'javascript:alert(1)' },
+          ],
+          failures: [{ url: 'https://down.example/x', reason: 'The page was not found (404).' }],
+          query: null,
+        }),
+      );
+      s.push(sse('delta', { text: 'Here is the page.' }));
+    });
+    const web = await screen.findByTestId('ai-web');
+    const link = within(web).getByRole('link', { name: /Tunely/ });
+    expect(link).toHaveAttribute('href', 'https://www.tunely.example/product');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link.getAttribute('rel')).toContain('noopener');
+    expect(within(web).queryByText(/javascript/)).toBeNull();
+    expect(web).toHaveTextContent('Could not read https://down.example/x: The page was not found (404).');
+    expect(screen.queryByText('Reading 2 links…')).toBeNull();
+
+    await act(async () => {
+      s.push(sse('done', {}));
+      s.end();
+    });
+    await waitFor(() => expect(screen.getByLabelText('Send message')).toBeInTheDocument());
+    expect(screen.getByTestId('ai-msg-assistant')).toHaveTextContent('Here is the page.');
+  });
+
+  it('labels web search results and search failures, and keeps them after a remount', async () => {
+    const s = controlledStream();
+    const first = setup('editor', withSearch());
+    fireEvent.click(toggle());
+    await ask('Compare the top three static site generators');
+    await waitFor(() => expect(s.signal()).toBeDefined());
+    await act(async () => {
+      s.push(sse('web', { reading: 0, searching: true }));
+    });
+    expect(await screen.findByText('Searching the web…')).toBeInTheDocument();
+    await act(async () => {
+      s.push(
+        sse('sources', {
+          sources: [{ kind: 'search', title: 'Astro', url: 'https://astro.build/' }],
+          failures: [{ url: 'web search', reason: 'The search returned no results.' }],
+          query: 'Compare the top three static site generators',
+        }),
+      );
+      s.push(sse('delta', { text: 'Answer.' }));
+      s.push(sse('done', {}));
+      s.end();
+    });
+    await waitFor(() => expect(screen.getByLabelText('Send message')).toBeInTheDocument());
+    expect(screen.getByRole('group', { name: 'Sources' })).toHaveTextContent('Web results');
+    expect(screen.getByTestId('ai-web')).toHaveTextContent('Web search: The search returned no results.');
+    first.unmount();
+
+    setup('editor', withSearch());
+    expect(screen.getByRole('link', { name: /Astro/ })).toHaveAttribute('href', 'https://astro.build/');
+  });
+
+  it('shows nothing extra when the server reports no web activity', async () => {
+    const s = controlledStream();
+    setup('editor', withSearch());
+    await ask('Hello there my friend');
+    await waitFor(() => expect(s.signal()).toBeDefined());
+    await act(async () => {
+      s.push(sse('delta', { text: 'Hi.' }));
+      s.push(sse('done', {}));
+      s.end();
+    });
+    await waitFor(() => expect(screen.getByLabelText('Send message')).toBeInTheDocument());
+    expect(screen.queryByTestId('ai-web')).toBeNull();
+  });
+});

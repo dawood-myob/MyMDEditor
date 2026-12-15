@@ -8,6 +8,19 @@ import { requireAuth, requireWorkspace, requirePermission } from '../../auth/gua
 import { ACTIONS } from './prompt.js';
 import { PROVIDER_IDS, REASONING_MODES, type ReasoningMode } from './providers.js';
 import type { AiService } from './service.js';
+import { SEARCH_IDS, type SearchProviderId } from './web.js';
+
+const searchId = z.enum(SEARCH_IDS) as z.ZodType<SearchProviderId>;
+const searchParams = z.object({ provider: searchId });
+const searchBody = z.object({
+  apiKey: z.string().max(500).optional(),
+  clearKey: z.boolean().optional(),
+  enabled: z.boolean().optional(),
+});
+const webBody = z.object({
+  reading: z.boolean().optional(),
+  defaultSearch: searchId.nullable().optional(),
+});
 
 const providerId = z.enum(PROVIDER_IDS as [string, ...string[]]) as unknown as z.ZodType<'openai' | 'anthropic' | 'copilot'>;
 const chatProviderId = z.union([providerId, z.literal('shared')]);
@@ -55,6 +68,7 @@ function chatSchema(maxDocChars: number) {
       .min(1)
       .max(40),
     action: z.enum(ACTIONS).optional(),
+    webSearch: z.boolean().optional(),
   });
 }
 
@@ -129,6 +143,31 @@ export function aiRoutes(ctx: AppContext, svc: AiService) {
       const { companyId, userId } = requireCompanyAdmin(req);
       const { provider } = parse(providerParams, req.params);
       return svc.testConnection(companyId, userId, provider, parse(providerBody, req.body));
+    });
+
+    // ----- web access: links in the chat and the company's own search keys -----
+    app.put('/api/ai/web', async (req) => {
+      const { companyId } = requireCompanyAdmin(req);
+      return svc.updateWebSettings(companyId, parse(webBody, req.body));
+    });
+
+    app.put('/api/ai/search/:provider', async (req) => {
+      const { companyId } = requireCompanyAdmin(req);
+      const { provider } = parse(searchParams, req.params);
+      return svc.saveSearchProvider(companyId, provider, parse(searchBody, req.body));
+    });
+
+    app.delete('/api/ai/search/:provider', async (req, reply) => {
+      const { companyId } = requireCompanyAdmin(req);
+      const { provider } = parse(searchParams, req.params);
+      svc.deleteSearchProvider(companyId, provider);
+      return reply.code(204).send();
+    });
+
+    app.post('/api/ai/search/:provider/test', async (req) => {
+      const { companyId, userId } = requireCompanyAdmin(req);
+      const { provider } = parse(searchParams, req.params);
+      return svc.testSearchProvider(companyId, userId, provider, parse(searchBody, req.body ?? {}));
     });
 
     app.post('/api/ai/chat', async (req, reply) => {

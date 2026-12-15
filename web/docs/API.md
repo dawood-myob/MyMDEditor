@@ -254,6 +254,10 @@ interface AiStatus {                                  // safe for every company 
 | `DELETE /api/ai/providers/:provider` | admin | removes key + config -> `204` |
 | `POST /api/ai/providers/:provider/test` | admin | optional body with the same fields as PUT to test **unsaved** values (an omitted `apiKey` falls back to the stored key). Sends one tiny real completion. Always `200 { ok: boolean, message: string, latencyMs: number\|null, model: string }` (provider failures are reported as `ok:false` with a friendly message such as "The provider rejected the API key", never as an HTTP error). If the tested values equal the stored config, the result is saved as `lastTest`. |
 | `POST /api/ai/chat` | any company user (`workspace.read`) | see below |
+| `PUT /api/ai/web` | admin | `{ reading?: boolean, defaultSearch?: 'tavily'\|'brave'\|'serper'\|'exa'\|null }` -> `200 AiSettings`. `reading` lets the assistant fetch links pasted in the chat (default `true`). `defaultSearch` must be a service that has a key and is enabled, otherwise `400`. |
+| `PUT /api/ai/search/:provider` | admin | `:provider` is `tavily`, `brave`, `serper` or `exa`. `{ apiKey?: string (8-500 chars; omit = keep), clearKey?: boolean, enabled?: boolean }` -> `200 SearchProviderConfig { provider, label, enabled, hasKey, keyHint, updatedAt, lastTest }` (the key is never returned). The first usable service becomes the default automatically. |
+| `DELETE /api/ai/search/:provider` | admin | removes the key -> `204` |
+| `POST /api/ai/search/:provider/test` | admin | optional `{ apiKey? }` to test an **unsaved** key. Runs one tiny real search. Always `200 { ok, message, latencyMs, results }` (a rejected key or exhausted quota is `ok:false` with a friendly message). Testing the stored key saves the result as `lastTest`. |
 | `GET /api/platform/ai/shared` | platform admin (`platform.manage`) | `200 { config: SharedLlmConfig, activeRequests, usageByCompany: { companyId, requests, errors }[] }` (the access key is never returned, only `hasKey`/`keyHint`) |
 | `PUT /api/platform/ai/shared` | platform admin | `{ enabled?, name? (1-60), endpoint? (http(s) URL on a private/LAN or local host), model?, apiKey?, clearKey?, reasoning?: 'default'\|'off'\|'low'\|'medium'\|'high', firstResponseTimeoutSeconds? (10-900), maxConcurrent? (1-16) }` -> `200 SharedLlmConfig` |
 | `POST /api/platform/ai/shared/test` | platform admin | optional body as PUT to test **unsaved** values. Lists `/models`, runs a tiny completion (capped at 90 s) and returns `200 { ok, message, latencyMs, model, models[] }`. Rate limited. |
@@ -271,11 +275,14 @@ Errors: `403 forbidden` for non-admins on settings endpoints; `409 conflict` (`d
   documentContent?: string,               // the LIVE editor text (<= MAX_DOC_MB); if omitted and documentId is set the stored content is used
   selection?: string,                     // currently selected text in the editor (<= 100k chars)
   messages: { role: 'user'|'assistant', content: string }[],   // 1..40 items, last must be 'user', total <= 200k chars
-  action?: 'improve'|'fix'|'shorten'|'expand'|'simplify'|'tone-professional'|'tone-friendly'|'summarize'|'outline'|'translate'|'continue'|'table'|'custom' }
+  action?: 'improve'|'fix'|'shorten'|'expand'|'simplify'|'tone-professional'|'tone-friendly'|'summarize'|'outline'|'translate'|'continue'|'table'|'custom',
+  webSearch?: boolean }                   // also search the web for this message (needs an enabled search service; ignored for quick actions, for messages that contain links, and for messages under 3 words)
 ```
 Responses: validation / auth / config errors are normal JSON errors (status != 200). On success the response is `200 text/event-stream` with events:
 
 * `event: meta` data `{ provider, model }`
+* `event: web` data `{ reading: number, searching: boolean }`, only when the server is about to read links (up to 3, taken from the last user message or, for a follow-up, from one of the 3 user messages before it; skipped when the company turned reading off) or search; sent before the model is called
+* `event: sources` data `{ sources: { kind: 'page'|'search', title, url }[], failures: { url, reason }[], query: string|null }` right after `web`. `failures` lists links that could not be read (`url` is the link) and a failed search (`url` is `"web search"`); the model is told about them so it does not invent content. A web problem never fails the chat.
 * `event: delta` data `{ text }` (many)
 * `event: done` data `{ usage?: { inputTokens?: number, outputTokens?: number } }`
 * `event: error` data `{ code, message }` (upstream failure after the stream started, e.g. `ai_auth`, `ai_rate_limited`, `ai_model_not_found`, `ai_upstream`, `ai_timeout`, `ai_stalled` = nothing arrived in time or the model went quiet mid-answer, and the upstream request was aborted); the stream then ends.
@@ -291,7 +298,7 @@ Closing the connection (client abort) cancels the upstream request.
 ```
 Content inside the tag is raw markdown (no extra code fence around it). While streaming the closing tag may not have arrived yet (the client must tolerate an unterminated block and show it as "drafting...").
 
-New env vars: `MDHUB_SECRET_KEY` (optional; any string, used to derive the key that encrypts provider API keys; if unset a random key is generated once into `DATA_DIR/.mdhub-secret` with mode 0600 - back it up together with the database or keys must be re-entered), `AI_RATE_LIMIT_PER_MIN` (20), `AI_MAX_OUTPUT_TOKENS` (16384), `AI_TIMEOUT_SECONDS` (300), `AI_FIRST_TOKEN_TIMEOUT_SECONDS` (180), `AI_IDLE_TIMEOUT_SECONDS` (90), `AI_ALLOW_PRIVATE_ENDPOINTS` (false: custom endpoints must be public https hosts; set true to allow http / private addresses such as a local Ollama or LM Studio).
+New env vars: `MDHUB_SECRET_KEY` (optional; any string, used to derive the key that encrypts provider API keys; if unset a random key is generated once into `DATA_DIR/.mdhub-secret` with mode 0600 - back it up together with the database or keys must be re-entered), `AI_RATE_LIMIT_PER_MIN` (20), `AI_MAX_OUTPUT_TOKENS` (16384), `AI_TIMEOUT_SECONDS` (300), `AI_FIRST_TOKEN_TIMEOUT_SECONDS` (180), `AI_IDLE_TIMEOUT_SECONDS` (90), `AI_ALLOW_PRIVATE_ENDPOINTS` (false: custom endpoints must be public https hosts; set true to allow http / private addresses such as a local Ollama or LM Studio), `AI_SEARCH_BASE_URL` (unset: web-search calls go to each service's own public API; set to route all of them through a proxy), `AI_WEB_ALLOW_PRIVATE` (false; **tests only**: lets the page reader open local addresses. Never set it in production, it disables the SSRF protection of link reading).
 
 ## Public API v1 and MCP server (additive extension)
 

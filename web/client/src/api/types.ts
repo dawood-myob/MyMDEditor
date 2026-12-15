@@ -102,12 +102,33 @@ export interface AiProviderConfig {
   lastTest: { ok: boolean; at: string; message: string; latencyMs: number | null } | null;
 }
 
+export type SearchProviderId = 'tavily' | 'brave' | 'serper' | 'exa';
+
+export interface SearchProviderConfig {
+  provider: SearchProviderId;
+  label: string;
+  enabled: boolean;
+  hasKey: boolean;
+  keyHint: string | null;
+  updatedAt: string | null;
+  lastTest: { ok: boolean; at: string; message: string; latencyMs: number | null } | null;
+}
+
+export interface AiWebSettings {
+  /** the AI may read links people paste into the chat (no key needed) */
+  reading: boolean;
+  defaultSearch: SearchProviderId | null;
+  search: SearchProviderConfig[];
+}
+
 export interface AiSettings {
   enabled: boolean;
   source: AiSource;
   defaultProvider: AiProviderId | null;
   guidelines: string;
   providers: AiProviderConfig[];
+  /** absent when talking to a server that predates web access */
+  web?: AiWebSettings;
   shared: { allowed: boolean; available: boolean; name: string | null; model: string | null; reason: string | null };
   usage: { requests30d: number; byProvider: Record<string, number> };
 }
@@ -155,6 +176,8 @@ export interface AiStatus {
   canConfigure: boolean;
   /** why AI is unavailable when it is not simply a missing key */
   reason: string | null;
+  /** `search` is the provider a Web toggle would use, or null when the company has not set one up */
+  web?: { reading: boolean; search: { provider: SearchProviderId; label: string } | null };
 }
 
 export interface SharedLlmConfig {

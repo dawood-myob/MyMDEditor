@@ -12,6 +12,7 @@ import type { AiProviderConfig, AiProviderId, AiSettings } from '../api/types';
 import '../styles/ai.css';
 import { AiActivityLog } from './AiActivityLog';
 import { AiSourcePicker } from './AiSourcePicker';
+import { AiWebAccess, mergeWeb } from './AiWebAccess';
 
 export const MAX_GUIDELINES = 4000;
 
@@ -617,7 +618,7 @@ export function AiSettingsManager() {
 
   return (
     <div className="ai-stack">
-      <AiSourcePicker settings={settings} onChange={setSettings} />
+      <AiSourcePicker settings={settings} onChange={(next) => setSettings((s) => (s?.web && next.web ? { ...next, web: mergeWeb(s.web, next.web) } : next))} />
       <section className="card ai-card" aria-labelledby={`${uid}-general`}>
         <h2 id={`${uid}-general`} className="ai-card__h">General</h2>
         <div className="ai-general">
@@ -692,6 +693,8 @@ export function AiSettingsManager() {
           )}
         </div>
       </section>
+
+      {settings.web && <AiWebAccess web={settings.web} onChange={(web) => setSettings((s) => (s ? { ...s, web } : s))} />}
 
       <p className="app-hint muted ai-usage" data-testid="ai-usage">
         <IconSparkles size={13} /> {total} {total === 1 ? 'request' : 'requests'} in the last 30 days

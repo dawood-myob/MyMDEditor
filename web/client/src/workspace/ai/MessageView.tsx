@@ -36,6 +36,46 @@ export interface MessageViewProps {
 
 const actionLabel = (id: string | undefined) => QUICK_ACTIONS.find((a) => a.id === id)?.label;
 
+function workingLabel(a: ChatMessage['webActivity']): string {
+  if (!a) return 'Working…';
+  const parts: string[] = [];
+  if (a.reading > 0) parts.push(a.reading === 1 ? 'Reading the link' : `Reading ${a.reading} links`);
+  if (a.searching) parts.push('Searching the web');
+  return parts.length > 0 ? `${parts.join(' and ')}…` : 'Working…';
+}
+
+const hostOf = (url: string) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return url;
+  }
+};
+
+/** What the answer was based on, and what could not be read. Links open in a new tab without passing the referrer. */
+function WebSources({ web }: { web: NonNullable<ChatMessage['web']> }) {
+  return (
+    <div className="ai-web" data-testid="ai-web">
+      {web.sources.length > 0 && (
+        <div className="ai-sources" role="group" aria-label="Sources">
+          <span className="ai-sources-label">{web.query ? 'Web results' : 'Read'}</span>
+          {web.sources.map((s, i) => (
+            <a key={`${i}-${s.url}`} className="ai-source-chip" href={s.url} target="_blank" rel="noopener noreferrer nofollow" title={s.url}>
+              {s.title} <span className="ai-source-host">· {hostOf(s.url)}</span>
+            </a>
+          ))}
+        </div>
+      )}
+      {web.failures.map((f, i) => (
+        <p key={`${i}-${f.url}`} className="ai-web-note" role="status">
+          <IconAlert size={13} />
+          <span>{f.url === 'web search' ? `Web search: ${f.reason}` : `Could not read ${f.url}: ${f.reason}`}</span>
+        </p>
+      ))}
+    </div>
+  );
+}
+
 function UserBubble({ message }: { message: ChatMessage }) {
   const label = actionLabel(message.action);
   const sel = message.context?.selection;
@@ -85,7 +125,7 @@ export const MessageView = memo(function MessageView(p: MessageViewProps) {
             <span />
             <span />
             <div className="ai-thinking-row">
-              <span className="ai-thinking-label">Working…</span>
+              <span className="ai-thinking-label">{workingLabel(message.webActivity)}</span>
               <Elapsed />
               <button type="button" className="btn ai-stop-btn" onClick={p.onStop} title="Stop the AI (Esc)">
                 <IconStop size={12} /> Stop
@@ -95,6 +135,7 @@ export const MessageView = memo(function MessageView(p: MessageViewProps) {
           </div>
         )}
         {!hasContent && !p.streaming && !message.error && <p className="muted">No response was received.</p>}
+        {message.web && <WebSources web={message.web} />}
         {segments.map((s, i) =>
           s.type === 'text' ? (
             <MarkdownView key={`t${i}`} text={s.text} />

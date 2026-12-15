@@ -115,6 +115,7 @@ Set via `.env` / compose environment (full list with extra tunables in `docs/API
 | `AI_FIRST_TOKEN_TIMEOUT_SECONDS` | `180` | a request is stopped if no first word arrives in this time (10 to 900) |
 | `AI_IDLE_TIMEOUT_SECONDS` | `90` | a request is stopped if it goes quiet this long mid-answer (10 to 900) |
 | `AI_ALLOW_PRIVATE_ENDPOINTS` | `false` | allow `http://` and private/local LLM endpoints (Ollama, internal gateways) |
+| `AI_SEARCH_BASE_URL` | - | send every web-search call to this base URL instead of the search services' own (a company proxy). Normally unset |
 | `PUBLIC_URL` | derived from the request | public address (for example `https://cortexa.example.com`) shown to API users and used in the OpenAPI / MCP discovery documents |
 | `API_TOKEN_IDLE_MINUTES` | `30` | an API access token stops working after this long without use |
 | `API_TOKEN_MAX_HOURS` | `8` | absolute lifetime of an API access token |
@@ -196,6 +197,28 @@ an answer that never comes:
 * an overall cap (`AI_TIMEOUT_SECONDS`) and an output-token cap (`AI_MAX_OUTPUT_TOKENS`) bound every request;
 * a per-user limit (20 requests/minute, 2 at once) and the shared model's concurrency cap;
 * failed requests are never retried automatically.
+
+**Web access (links and search).** By default the assistant cannot browse. Two optional abilities fix that, both
+managed by the company admin under **AI settings > Web access**:
+
+* **Reading links** (on by default, no key needed). When someone pastes a link into the chat (up to 3 per message,
+  and in follow-up questions about the same link), the Cortexa server downloads the page, turns it into plain text
+  and gives it to the model as reference material, so "prepare a document about the product on this page" works.
+  Admins can switch it off per company. Quick actions (Improve, Translate, ...) never touch the web.
+* **Web search** with the company's own key for **Tavily**, **Brave Search**, **Serper** (Google) or **Exa**. Admins
+  add a key per service (stored encrypted, never shown again), press *Test connection*, enable it and may pick a
+  default. People then turn on **Search the web** in the AI panel for the questions that need it (the switch is not
+  remembered, because each search shares the question with a third party). A Tavily key also lets the server read
+  pages that only show their content through JavaScript.
+
+What leaves the server: for a search only the text of the question goes to the search service, never the
+document. Page text and search snippets are added to the prompt that goes to your AI provider. The answer lists its
+sources, and a link that could not be read is reported (the model is told not to guess its content).
+
+Safety: pages are fetched by the server with SSRF protection. Only `http`/`https` on ports 80, 443, 8080 and 8443
+are opened, private, loopback and link-local addresses are refused (also after every redirect), pages are limited
+to 1.5 MB and 15 seconds, and page text is passed to the model as untrusted data, never as instructions. Known
+limits: PDFs, images, pages behind a login and content built by JavaScript (without a Tavily key) cannot be read.
 
 **Request log (company admin):** every AI request is recorded with its outcome (ok, error, cut off,
 stopped), time to first word, total time, token counts and any error message. Prompts and answers are

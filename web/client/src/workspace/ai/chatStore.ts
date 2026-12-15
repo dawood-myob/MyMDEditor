@@ -1,4 +1,5 @@
 import type { AiAction, AiChatMessage } from '../../api/types';
+import { parseWebSources, type WebActivity, type WebFailure, type WebSource } from './stream';
 import type { Timing } from './timing';
 
 export type ProposalState = 'applied' | 'dismissed';
@@ -25,6 +26,10 @@ export interface ChatMessage {
   context?: MessageContext;
   /** state of each edit proposal in an assistant message, keyed by the proposal index */
   proposals?: Record<string, ProposalState>;
+  /** pages read and search results used for this answer, and what could not be read */
+  web?: { sources: WebSource[]; failures: WebFailure[]; query: string | null };
+  /** only while the server is reading links / searching; never persisted */
+  webActivity?: WebActivity;
 }
 
 export const MAX_STORED_MESSAGES = 30;
@@ -98,6 +103,13 @@ function sanitize(raw: unknown): ChatMessage | null {
     }
 
     msg.proposals = proposals;
+  }
+
+  if (isRecord(raw.web)) {
+    const found = parseWebSources(raw.web);
+    if (found.sources.length > 0 || found.failures.length > 0) {
+      msg.web = found;
+    }
   }
 
   return msg;

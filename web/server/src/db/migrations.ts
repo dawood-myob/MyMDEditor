@@ -277,6 +277,28 @@ CREATE INDEX ix_attachments_company ON attachments (company_id, created_at);
 ALTER TABLE companies ADD COLUMN attachment_quota_bytes INTEGER;
 `,
   },
+  {
+    id: 9,
+    name: 'ai_web_access',
+    sql: `
+-- Web-search API keys a company brings for the AI assistant (encrypted at rest, like the model keys)
+CREATE TABLE ai_search_providers (
+  company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+  provider TEXT NOT NULL CHECK (provider IN ('tavily','brave','serper','exa')),
+  api_key_enc TEXT,
+  key_hint TEXT,
+  enabled INTEGER NOT NULL DEFAULT 1,
+  last_test_ok INTEGER,
+  last_test_at TEXT,
+  last_test_message TEXT,
+  last_test_ms INTEGER,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (company_id, provider)
+);
+ALTER TABLE ai_company_settings ADD COLUMN web_reading INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE ai_company_settings ADD COLUMN default_search TEXT CHECK (default_search IS NULL OR default_search IN ('tavily','brave','serper','exa'));
+`,
+  },
 ];
 
 export function migrate(db: Db): number {

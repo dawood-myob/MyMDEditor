@@ -36,6 +36,10 @@ export interface AiChat {
   streaming: boolean;
   provider: ChatProviderId | null;
   setProvider: (p: ChatProviderId) => void;
+  /** the "search the web" toggle; only effective when a company admin has set up a search provider */
+  webSearch: boolean;
+  webSearchAvailable: boolean;
+  setWebSearch: (on: boolean) => void;
   send: (text: string, opts?: SendOptions) => void;
   stop: () => void;
   /** keep writing an answer that was cut off or stopped, into the same message */
@@ -57,6 +61,10 @@ export function useAiChat(userId: string, ctx: EditorContext, status: AiStatus |
   const [streaming, setStreaming] = useState(false);
   const [notConfigured, setNotConfigured] = useState(false);
   const [pref, setPref] = useState<string | null>(() => loadProviderPref(userId));
+  // deliberately not remembered: every search sends the question to a third-party search service, so it is chosen per session
+  const [webPref, setWebSearch] = useState(false);
+  const webSearchAvailable = !!status?.web?.search;
+  const webSearch = webPref && webSearchAvailable;
   const abortRef = useRef<AbortController | null>(null);
   const ctxRef = useRef(ctx);
   ctxRef.current = ctx;
@@ -136,6 +144,8 @@ export function useAiChat(userId: string, ctx: EditorContext, status: AiStatus |
       if (documentText !== null) req.documentContent = documentText;
       if (selection) req.selection = selection.text;
       if (opts.action) req.action = opts.action;
+      // only free-form questions search; quick actions work on the document and never touch the web
+      if (webSearch && !resumed && (!opts.action || opts.action === 'custom')) req.webSearch = true;
 
       abortRef.current?.abort();
       const ctrl = new AbortController();
@@ -162,7 +172,7 @@ export function useAiChat(userId: string, ctx: EditorContext, status: AiStatus |
         flush();
         // timing is for this person's wait, including a failed or stopped request: it shows how long they waited
         const timing = mergeTiming(assistant.timing, { totalMs: Date.now() - startedAt, firstMs, tokens });
-        update((list) => list.map((m) => (m.id === assistant.id ? { ...m, ...patch, timing } : m)));
+        update((list) => list.map((m) => (m.id === assistant.id ? { ...m, ...patch, webActivity: undefined, timing } : m)));
         if (abortRef.current === ctrl) {
           abortRef.current = null;
           setStreaming(false);
@@ -171,6 +181,15 @@ export function useAiChat(userId: string, ctx: EditorContext, status: AiStatus |
 
       void streamChat(req, ctrl.signal, {
         onMeta: (meta) => update((list) => list.map((m) => (m.id === assistant.id ? { ...m, provider: meta.provider, model: meta.model } : m))),
+        onWeb: (webActivity) => update((list) => list.map((m) => (m.id === assistant.id ? { ...m, webActivity } : m))),
+        onSources: (found) =>
+          update((list) =>
+            list.map((m) => {
+              if (m.id !== assistant.id) return m;
+              const has = found.sources.length > 0 || found.failures.length > 0;
+              return { ...m, webActivity: undefined, web: has ? found : m.web };
+            }),
+          ),
         onDelta: (text) => {
           firstMs ??= Date.now() - startedAt;
           pending += text;
@@ -203,7 +222,7 @@ export function useAiChat(userId: string, ctx: EditorContext, status: AiStatus |
           finish({ error: { code: info.code, message: info.message } });
         });
     },
-    [provider, update, onNotConfigured],
+    [provider, webSearch, update, onNotConfigured],
   );
 
   const send = useCallback(
@@ -259,5 +278,5 @@ export function useAiChat(userId: string, ctx: EditorContext, status: AiStatus |
     [update],
   );
 
-  return { messages, streaming, provider, setProvider, send, stop, continueAnswer, regenerate, clear, setProposal, notConfigured };
+  return { messages, streaming, provider, setProvider, webSearch, webSearchAvailable, setWebSearch, send, stop, continueAnswer, regenerate, clear, setProposal, notConfigured };
 }

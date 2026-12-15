@@ -4,7 +4,18 @@ import { nowIso } from '../../lib/ids.js';
 import type { DocumentService } from '../documents/service.js';
 import { keyHint, type SecretBox } from './secrets.js';
 import { AiError, normalizeEndpoint } from './net.js';
-import { buildSystemPrompt, type AiAction } from './prompt.js';
+import { buildSystemPrompt, buildWebBlock, type AiAction, type WebPromptItem } from './prompt.js';
+import {
+  MAX_URLS,
+  SEARCH_IDS,
+  SEARCH_LABELS,
+  extractUrls,
+  readPage,
+  tavilyExtract,
+  webSearch,
+  type SearchProviderId,
+  type WebOptions,
+} from './web.js';
 import {
   DEFAULT_MODELS,
   PROVIDER_IDS,
@@ -41,6 +52,37 @@ interface SettingsRow {
   default_provider: AiProviderId | null;
   guidelines: string;
   source: AiSource;
+  web_reading: number;
+  default_search: SearchProviderId | null;
+}
+
+interface SearchRow {
+  company_id: string;
+  provider: SearchProviderId;
+  api_key_enc: string | null;
+  key_hint: string | null;
+  enabled: number;
+  last_test_ok: number | null;
+  last_test_at: string | null;
+  last_test_message: string | null;
+  last_test_ms: number | null;
+  updated_at: string;
+}
+
+export interface SearchProviderConfig {
+  provider: SearchProviderId;
+  label: string;
+  enabled: boolean;
+  hasKey: boolean;
+  keyHint: string | null;
+  updatedAt: string | null;
+  lastTest: { ok: boolean; at: string; message: string; latencyMs: number | null } | null;
+}
+
+export interface SearchProviderPatch {
+  apiKey?: string;
+  clearKey?: boolean;
+  enabled?: boolean;
 }
 
 export interface AiProviderConfig {
@@ -66,6 +108,8 @@ export interface AiSettings {
   /** what the platform offers this company; the server address is never included */
   shared: { allowed: boolean; available: boolean; name: string | null; model: string | null; reason: string | null };
   usage: { requests30d: number; byProvider: Record<string, number> };
+  /** reading links people paste into the chat, and searching the web with the company's own search keys */
+  web: { reading: boolean; defaultSearch: SearchProviderId | null; search: SearchProviderConfig[] };
 }
 
 export interface AiStatus {
@@ -76,6 +120,7 @@ export interface AiStatus {
   canConfigure: boolean;
   /** why AI is unavailable, when the cause is something other than a missing key */
   reason: string | null;
+  web: { reading: boolean; search: { provider: SearchProviderId; label: string } | null };
 }
 
 export interface ProviderPatch {
@@ -94,6 +139,25 @@ export interface ChatRequest {
   selection?: string;
   messages: ChatMessage[];
   action?: AiAction;
+  /** the person switched "search the web" on for this message */
+  webSearch?: boolean;
+}
+
+/** What to fetch from the internet before the model answers, decided when the request is accepted. */
+interface WebPlan {
+  urls: string[];
+  query: string | null;
+  search: { provider: SearchProviderId; apiKey: string } | null;
+  /** lets pages that need a real browser be read through Tavily, when the company has a Tavily key */
+  tavilyKey: string | null;
+  failures: { url: string; reason: string }[];
+}
+
+interface WebGathered {
+  block: string | null;
+  sources: { kind: 'page' | 'search'; title: string; url: string }[];
+  failures: { url: string; reason: string }[];
+  query: string | null;
 }
 
 export interface PreparedChat {
@@ -106,6 +170,7 @@ export interface PreparedChat {
   action: string | null;
   /** give up if nothing at all arrives within this time of sending the request */
   firstTokenTimeoutMs: number;
+  web: WebPlan | null;
   release(): void;
 }
 
@@ -145,6 +210,13 @@ export interface AiLogs {
   };
 }
 
+export interface SearchTestResult {
+  ok: boolean;
+  message: string;
+  latencyMs: number | null;
+  results: number;
+}
+
 export interface TestResult {
   ok: boolean;
   message: string;
@@ -182,6 +254,9 @@ export class AiService {
   private readonly chatLimiter: SlidingWindow;
   private readonly testLimiter = new SlidingWindow(10, 60_000);
   private readonly active = new Map<string, number>();
+  private readonly webOpts: WebOptions;
+  /** public pages are the same for everyone, so a short cache saves repeat downloads in a conversation */
+  private readonly pageCache = new Map<string, { at: number; page: { url: string; title: string; text: string } }>();
   readonly shared: SharedLlm;
 
   constructor(
@@ -191,6 +266,7 @@ export class AiService {
   ) {
     this.chatLimiter = new SlidingWindow(ctx.config.ai.rateLimitPerMin, 60_000);
     this.shared = new SharedLlm(ctx, secrets);
+    this.webOpts = { allowPrivate: ctx.config.ai.webAllowPrivate, searchBase: ctx.config.ai.searchBaseUrl };
   }
 
   // ---------- settings ----------
@@ -203,6 +279,8 @@ export class AiService {
         default_provider: null,
         guidelines: '',
         source: 'own',
+        web_reading: 1,
+        default_search: null,
       }
     );
   }
@@ -272,7 +350,18 @@ export class AiService {
       providers: PROVIDER_IDS.map((p) => this.toConfig(p, this.providerRow(companyId, p))),
       shared: this.sharedOffer(companyId),
       usage: { requests30d: total, byProvider },
+      web: {
+        reading: s.web_reading === 1,
+        defaultSearch: this.usableSearch(companyId)?.provider ?? null,
+        search: SEARCH_IDS.map((p) => this.toSearchConfig(p, this.searchRow(companyId, p))),
+      },
     };
+  }
+
+  private webStatus(companyId: string): AiStatus['web'] {
+    const s = this.settingsRow(companyId);
+    const search = this.usableSearch(companyId);
+    return { reading: s.web_reading === 1, search: search ? { provider: search.provider, label: SEARCH_LABELS[search.provider] } : null };
   }
 
   getStatus(companyId: string, canConfigure: boolean): AiStatus {
@@ -286,6 +375,7 @@ export class AiService {
         providers: ok ? [{ provider: 'shared', label: s.shared.name ?? 'Cortexa AI', model: s.shared.model ?? '' }] : [],
         canConfigure,
         reason: s.enabled && !ok ? s.shared.reason : null,
+        web: this.webStatus(companyId),
       };
     }
     const usable = s.providers.filter((p) => this.isUsable(p));
@@ -297,6 +387,7 @@ export class AiService {
       providers: s.enabled ? usable.map((p) => ({ provider: p.provider, label: p.label, model: p.model })) : [],
       canConfigure,
       reason: null,
+      web: this.webStatus(companyId),
     };
   }
 
@@ -413,6 +504,136 @@ export class AiService {
     });
   }
 
+  // ---------- web access (search keys and link reading) ----------
+
+  private searchRow(companyId: string, provider: SearchProviderId): SearchRow | undefined {
+    return this.ctx.db.get<SearchRow>('SELECT * FROM ai_search_providers WHERE company_id = ? AND provider = ?', companyId, provider);
+  }
+
+  private toSearchConfig(provider: SearchProviderId, row: SearchRow | undefined): SearchProviderConfig {
+    return {
+      provider,
+      label: SEARCH_LABELS[provider],
+      enabled: row ? row.enabled === 1 : false,
+      hasKey: !!row?.api_key_enc,
+      keyHint: row?.key_hint || null,
+      updatedAt: row?.updated_at ?? null,
+      lastTest:
+        row && row.last_test_at
+          ? { ok: row.last_test_ok === 1, at: row.last_test_at, message: row.last_test_message ?? '', latencyMs: row.last_test_ms }
+          : null,
+    };
+  }
+
+  /** The search provider chat requests use: the chosen default when it is usable, otherwise the first usable one. */
+  private usableSearch(companyId: string): { provider: SearchProviderId } | null {
+    const rows = this.ctx.db.all<SearchRow>('SELECT * FROM ai_search_providers WHERE company_id = ? AND enabled = 1 AND api_key_enc IS NOT NULL', companyId);
+    if (rows.length === 0) return null;
+    const preferred = this.settingsRow(companyId).default_search;
+    const row = rows.find((r) => r.provider === preferred) ?? SEARCH_IDS.map((id) => rows.find((r) => r.provider === id)).find((r) => !!r);
+    return row ? { provider: row.provider } : null;
+  }
+
+  updateWebSettings(companyId: string, patch: { reading?: boolean; defaultSearch?: SearchProviderId | null }): AiSettings {
+    if (patch.defaultSearch) {
+      const cfg = this.toSearchConfig(patch.defaultSearch, this.searchRow(companyId, patch.defaultSearch));
+      if (!cfg.hasKey || !cfg.enabled) throw errors.validation('Add and enable an API key for that search provider first', { field: 'defaultSearch' });
+    }
+    this.ctx.db.tx(() => {
+      this.ensureSettings(companyId);
+      const cur = this.settingsRow(companyId);
+      this.ctx.db.run(
+        'UPDATE ai_company_settings SET web_reading = ?, default_search = ?, updated_at = ? WHERE company_id = ?',
+        patch.reading === undefined ? cur.web_reading : patch.reading ? 1 : 0,
+        patch.defaultSearch === undefined ? cur.default_search : patch.defaultSearch,
+        nowIso(),
+        companyId,
+      );
+    });
+    return this.getSettings(companyId);
+  }
+
+  saveSearchProvider(companyId: string, provider: SearchProviderId, patch: SearchProviderPatch): SearchProviderConfig {
+    if (patch.apiKey !== undefined && (patch.apiKey.trim().length < 8 || patch.apiKey.trim().length > 500)) {
+      throw errors.validation('API key must be between 8 and 500 characters', { field: 'apiKey' });
+    }
+    const existing = this.searchRow(companyId, provider);
+    let keyEnc = existing?.api_key_enc ?? null;
+    let hint = existing?.key_hint ?? null;
+    if (patch.clearKey) {
+      keyEnc = null;
+      hint = null;
+    }
+    if (patch.apiKey !== undefined) {
+      const key = patch.apiKey.trim();
+      keyEnc = this.secrets.encrypt(key);
+      hint = keyHint(key);
+    }
+    this.ctx.db.tx(() => {
+      this.ensureSettings(companyId);
+      this.ctx.db.run(
+        `INSERT INTO ai_search_providers (company_id, provider, api_key_enc, key_hint, enabled, updated_at) VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT(company_id, provider) DO UPDATE SET api_key_enc = excluded.api_key_enc, key_hint = excluded.key_hint, enabled = excluded.enabled, updated_at = excluded.updated_at`,
+        companyId,
+        provider,
+        keyEnc,
+        hint,
+        patch.enabled === undefined ? (existing ? existing.enabled : 1) : patch.enabled ? 1 : 0,
+        nowIso(),
+      );
+      if (patch.apiKey !== undefined || patch.clearKey) {
+        this.ctx.db.run(
+          'UPDATE ai_search_providers SET last_test_ok = NULL, last_test_at = NULL, last_test_message = NULL, last_test_ms = NULL WHERE company_id = ? AND provider = ?',
+          companyId,
+          provider,
+        );
+      }
+      if (!keyEnc) this.ctx.db.run('UPDATE ai_company_settings SET default_search = NULL WHERE company_id = ? AND default_search = ?', companyId, provider);
+    });
+    return this.toSearchConfig(provider, this.searchRow(companyId, provider));
+  }
+
+  deleteSearchProvider(companyId: string, provider: SearchProviderId): void {
+    this.ctx.db.tx(() => {
+      this.ctx.db.run('DELETE FROM ai_search_providers WHERE company_id = ? AND provider = ?', companyId, provider);
+      this.ctx.db.run('UPDATE ai_company_settings SET default_search = NULL WHERE company_id = ? AND default_search = ?', companyId, provider);
+    });
+  }
+
+  async testSearchProvider(companyId: string, userId: string, provider: SearchProviderId, override: { apiKey?: string }): Promise<SearchTestResult> {
+    const wait = this.testLimiter.take(userId);
+    if (wait > 0) throw errors.rateLimited(wait);
+    const row = this.searchRow(companyId, provider);
+    const storedKey = row?.api_key_enc ? this.secrets.decrypt(row.api_key_enc) : null;
+    const typed = override.apiKey?.trim();
+    const fail = (message: string): SearchTestResult => ({ ok: false, message, latencyMs: null, results: 0 });
+    if (typed !== undefined && typed !== '' && (typed.length < 8 || typed.length > 500)) return fail('API keys are 8 to 500 characters long.');
+    const apiKey = typed || storedKey;
+    if (!apiKey) return fail(row?.api_key_enc ? 'The stored API key can no longer be decrypted. Enter the key again.' : 'Enter an API key to test the connection.');
+
+    const started = Date.now();
+    let result: SearchTestResult;
+    try {
+      const hits = await webSearch(this.webOpts, provider, apiKey, 'What is Markdown?', AbortSignal.timeout(15_000), 1);
+      const ms = Date.now() - started;
+      result = { ok: true, message: `Connected. ${SEARCH_LABELS[provider]} answered in ${ms} ms.`, latencyMs: ms, results: hits.length };
+    } catch (e) {
+      result = fail(e instanceof AiError ? e.message : 'The connection test failed.');
+    }
+    if (row?.api_key_enc && apiKey === storedKey) {
+      this.ctx.db.run(
+        'UPDATE ai_search_providers SET last_test_ok = ?, last_test_at = ?, last_test_message = ?, last_test_ms = ? WHERE company_id = ? AND provider = ?',
+        result.ok ? 1 : 0,
+        nowIso(),
+        result.message,
+        result.latencyMs,
+        companyId,
+        provider,
+      );
+    }
+    return result;
+  }
+
   // ---------- resolution ----------
 
   private resolveStored(companyId: string, provider: AiProviderId, requireEnabled: boolean): ResolvedProvider {
@@ -526,6 +747,7 @@ export class AiService {
     while (messages.length > 0 && messages[0]!.role !== 'user') messages.shift();
     const guidelines = this.settingsRow(companyId).guidelines;
     const system = buildSystemPrompt({ path, documentContent: content, selection: req.selection ?? null, guidelines, action: req.action ?? null });
+    const web = this.planWeb(companyId, messages, req);
 
     let released = false;
     return {
@@ -537,6 +759,7 @@ export class AiService {
       inputChars: system.length + messages.reduce((n, m) => n + m.content.length, 0),
       action: req.action ?? null,
       firstTokenTimeoutMs: (provider === 'shared' ? this.shared.config().firstResponseTimeoutSeconds : this.ctx.config.ai.firstTokenTimeoutSeconds) * 1000,
+      web,
       release: () => {
         if (released) return;
         released = true;
@@ -546,6 +769,106 @@ export class AiService {
         else this.active.set(userId, n);
       },
     };
+  }
+
+  private searchKey(companyId: string, provider: SearchProviderId): string | null {
+    const row = this.searchRow(companyId, provider);
+    return row?.api_key_enc && row.enabled === 1 ? this.secrets.decrypt(row.api_key_enc) : null;
+  }
+
+  /** Decides, before anything is sent, which links to read and whether to search. Quick actions (improve, translate, ...) never touch the web. */
+  private planWeb(companyId: string, messages: ChatMessage[], req: ChatRequest): WebPlan | null {
+    if (req.action && req.action !== 'custom') return null;
+    const users = messages.filter((m) => m.role === 'user');
+    const last = users[users.length - 1];
+    if (!last) return null;
+    const failures: { url: string; reason: string }[] = [];
+
+    let urls: string[] = [];
+    if (this.settingsRow(companyId).web_reading === 1) {
+      urls = extractUrls(last.content);
+      // a follow-up such as "now add the pricing" still refers to the link the conversation started with
+      for (const m of users.slice(Math.max(0, users.length - 4), users.length - 1).reverse()) {
+        if (urls.length > 0) break;
+        urls = extractUrls(m.content);
+      }
+    }
+
+    let search: WebPlan['search'] = null;
+    let query: string | null = null;
+    const text = last.content.replace(/\s+/g, ' ').trim();
+    if (urls.length === 0 && req.webSearch === true && text.split(' ').length >= 3) {
+      const found = this.usableSearch(companyId);
+      if (found) {
+        const apiKey = this.searchKey(companyId, found.provider);
+        if (apiKey) {
+          search = { provider: found.provider, apiKey };
+          query = text.length > 300 ? text.slice(0, 300) : text;
+        } else failures.push({ url: 'web search', reason: 'The stored search API key can no longer be decrypted. Ask a company admin to enter it again.' });
+      }
+    }
+    if (urls.length === 0 && !search && failures.length === 0) return null;
+    return { urls, query, search, tavilyKey: urls.length > 0 ? this.searchKey(companyId, 'tavily') : null, failures };
+  }
+
+  private async fetchPage(plan: WebPlan, link: string, signal: AbortSignal): Promise<{ url: string; title: string; text: string }> {
+    const cached = this.pageCache.get(link);
+    if (cached && Date.now() - cached.at < 5 * 60_000) return cached.page;
+    const page = await readPage(this.webOpts, link, signal);
+    let text = page.text;
+    if (text.length < 200 && plan.tavilyKey) {
+      try {
+        const extracted = await tavilyExtract(this.webOpts, plan.tavilyKey, page.url, signal);
+        if (extracted && extracted.length > text.length) text = extracted.slice(0, 12_000);
+      } catch {
+        // the page itself was readable; the extra attempt only helps script-built sites
+      }
+    }
+    if (!text.trim()) throw new AiError('web_empty', 'The page has no readable text (it may need JavaScript to show its content).');
+    const out = { url: page.url, title: page.title, text: page.truncated ? `${text}\n[The page continues; only the first part was read.]` : text };
+    if (this.pageCache.size >= 50) this.pageCache.delete(this.pageCache.keys().next().value as string);
+    this.pageCache.set(link, { at: Date.now(), page: out });
+    return out;
+  }
+
+  /** Reads the links and runs the search. Never throws: whatever could not be fetched is reported so the model does not guess. */
+  private async gatherWeb(plan: WebPlan, signal: AbortSignal): Promise<WebGathered> {
+    const items: WebPromptItem[] = [];
+    const sources: WebGathered['sources'] = [];
+    const failures = [...plan.failures];
+
+    const pages = await Promise.all(
+      plan.urls.slice(0, MAX_URLS).map(async (link): Promise<{ link: string; page: { url: string; title: string; text: string } | null; error: string }> => {
+        try {
+          return { link, page: await this.fetchPage(plan, link, signal), error: '' };
+        } catch (e) {
+          return { link, page: null, error: e instanceof AiError ? e.message : 'The page could not be read.' };
+        }
+      }),
+    );
+    for (const r of pages) {
+      if (r.page) {
+        items.push({ kind: 'page', url: r.page.url, title: r.page.title || r.page.url, text: r.page.text });
+        sources.push({ kind: 'page', title: r.page.title || r.page.url, url: r.page.url });
+      } else failures.push({ url: r.link, reason: r.error });
+    }
+
+    if (plan.search && plan.query) {
+      try {
+        const hits = await webSearch(this.webOpts, plan.search.provider, plan.search.apiKey, plan.query, signal);
+        for (const h of hits) {
+          items.push({ kind: 'search', url: h.url, title: h.title, text: h.snippet });
+          sources.push({ kind: 'search', title: h.title, url: h.url });
+        }
+        if (hits.length === 0) failures.push({ url: 'web search', reason: 'The search returned no results.' });
+      } catch (e) {
+        failures.push({ url: 'web search', reason: e instanceof AiError ? e.message : 'The search failed.' });
+      }
+    }
+
+    this.ctx.log.info({ pages: pages.filter((r) => r.page).length, hits: sources.filter((s) => s.kind === 'search').length, failed: failures.length }, 'ai web access');
+    const block = items.length > 0 || failures.length > 0 ? buildWebBlock({ items, failures, query: plan.search ? plan.query : null }) : null;
+    return { block, sources, failures, query: plan.search ? plan.query : null };
   }
 
   /** Server-sent-events body for a prepared chat. Upstream failures are reported as an `error` event. */
@@ -575,6 +898,15 @@ export class AiService {
 
     try {
       yield sse('meta', { provider: p.cfg.provider, model: p.cfg.model });
+      if (p.web) {
+        yield sse('web', { reading: p.web.urls.length, searching: p.web.search !== null });
+        const found = await this.gatherWeb(p.web, AbortSignal.any([signal, timeoutSignal]));
+        if (found.block) {
+          p.system += `\n\n${found.block}`;
+          p.inputChars += found.block.length;
+        }
+        yield sse('sources', { sources: found.sources, failures: found.failures, query: found.query });
+      }
       arm('first');
       for await (const ev of streamCompletion(p.cfg, {
         system: p.system,

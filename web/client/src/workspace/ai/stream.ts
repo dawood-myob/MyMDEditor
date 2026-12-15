@@ -9,13 +9,24 @@ export interface ChatRequest {
   selection?: string;
   messages: AiChatMessage[];
   action?: AiAction;
+  /** also search the web for this message (needs a search provider set up by a company admin) */
+  webSearch?: boolean;
 }
+
+export interface WebActivity { reading: number; searching: boolean }
+export interface WebSource { kind: 'page' | 'search'; title: string; url: string }
+export interface WebFailure { url: string; reason: string }
+export interface WebSources { sources: WebSource[]; failures: WebFailure[]; query: string | null }
 
 export interface ChatMeta { provider: string; model: string }
 export interface ChatUsage { inputTokens?: number; outputTokens?: number }
 
 export interface ChatHandlers {
   onMeta?: (meta: ChatMeta) => void;
+  /** the server is about to read links / search the web before it asks the model */
+  onWeb?: (activity: WebActivity) => void;
+  /** what the server managed to read, and what it could not */
+  onSources?: (found: WebSources) => void;
   onDelta: (text: string) => void;
   onDone?: (usage?: ChatUsage) => void;
   /** the reply was cut off by the output-length limit; called just before `onDone` */
@@ -27,6 +38,28 @@ export class AiStreamError extends Error {
   constructor(public code: string, message: string) {
     super(message);
   }
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** Tolerant parse of the `sources` event: anything malformed is dropped rather than shown. */
+export function parseWebSources(payload: unknown): WebSources {
+  const p = isRecord(payload) ? payload : {};
+  const sources: WebSource[] = [];
+  for (const s of Array.isArray(p.sources) ? p.sources : []) {
+    if (isRecord(s) && typeof s.url === 'string' && /^https?:\/\//i.test(s.url)) {
+      sources.push({ kind: s.kind === 'search' ? 'search' : 'page', title: typeof s.title === 'string' && s.title ? s.title : s.url, url: s.url });
+    }
+  }
+
+  const failures: WebFailure[] = [];
+  for (const f of Array.isArray(p.failures) ? p.failures : []) {
+    if (isRecord(f) && typeof f.url === 'string' && typeof f.reason === 'string') {
+      failures.push({ url: f.url, reason: f.reason });
+    }
+  }
+
+  return { sources, failures, query: typeof p.query === 'string' && p.query ? p.query : null };
 }
 
 export function handleSseEvent(ev: SseEvent, h: ChatHandlers): 'done' | 'continue' {
@@ -42,6 +75,12 @@ export function handleSseEvent(ev: SseEvent, h: ChatHandlers): 'done' | 'continu
   switch (ev.event) {
     case 'meta':
       h.onMeta?.({ provider: String(payload.provider ?? ''), model: String(payload.model ?? '') });
+      return 'continue';
+    case 'web':
+      h.onWeb?.({ reading: typeof payload.reading === 'number' ? payload.reading : 0, searching: payload.searching === true });
+      return 'continue';
+    case 'sources':
+      h.onSources?.(parseWebSources(payload));
       return 'continue';
     case 'delta':
       if (typeof payload.text === 'string' && payload.text) {

@@ -420,6 +420,18 @@ export default function AiPanel() {
           ) : (
             <span className="ai-ctx-chip">No document open · general drafting (copy only)</span>
           )}
+          {chat.webSearchAvailable && (
+            <button
+              type="button"
+              className={`ai-ctx-chip is-toggle${chat.webSearch ? ' is-on' : ''}`}
+              aria-pressed={chat.webSearch}
+              disabled={chat.streaming}
+              onClick={() => chat.setWebSearch(!chat.webSearch)}
+              title={`Search the web with ${status.web?.search?.label ?? 'your search provider'} for your next questions. Only the text of your question is sent to the search service, never the document.`}
+            >
+              Search the web
+            </button>
+          )}
         </div>
         <QuickActionsBar disabled={quickDisabled} disabledReason={chat.streaming ? 'Wait for the answer to finish' : 'Open a document to use quick actions'} hasSelection={useSelection} onPick={runAction} />
         <Composer value={text} onChange={setText} onSend={sendText} onStop={chat.stop} onPickAction={(a) => {

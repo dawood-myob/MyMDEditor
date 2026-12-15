@@ -47,6 +47,10 @@ export interface Config {
     firstTokenTimeoutSeconds: number;
     idleTimeoutSeconds: number;
     allowPrivateEndpoints: boolean;
+    /** web reading/search: allow private-network targets (tests only; never enable in production) */
+    webAllowPrivate: boolean;
+    /** replaces the public base URL of every search provider (tests, or an internal proxy) */
+    searchBaseUrl: string | null;
   };
   api: {
     tokenIdleMinutes: number;
@@ -144,6 +148,8 @@ export function loadConfig(env: Env = process.env): Config {
       firstTokenTimeoutSeconds: num(env.AI_FIRST_TOKEN_TIMEOUT_SECONDS, 180, 1),
       idleTimeoutSeconds: num(env.AI_IDLE_TIMEOUT_SECONDS, 90, 1),
       allowPrivateEndpoints: bool(env.AI_ALLOW_PRIVATE_ENDPOINTS, false),
+      webAllowPrivate: bool(env.AI_WEB_ALLOW_PRIVATE, false),
+      searchBaseUrl: (env.AI_SEARCH_BASE_URL || '').trim().replace(/\/+$/, '') || null,
     },
     api: {
       tokenIdleMinutes: num(env.API_TOKEN_IDLE_MINUTES, 30, 1),
