@@ -1,0 +1,107 @@
+web/.env.example
+  s_7b4e0355ffc0d7::t_3928b63949b977 43-48
+web/README.md
+  s_7b4e0355ffc0d7::t_053536a51021b7 41-43,106-108
+web/client/src/App.tsx
+  s_7b4e0355ffc0d7::t_0256b28ad54277 18,86-95
+web/client/src/api/types.ts
+  s_7b4e0355ffc0d7::t_414de9a3879cb6 25-29,33-55
+web/client/src/app/AdminTabs.tsx
+  s_7b4e0355ffc0d7::t_37010ac5d8ecc8 2,17-19
+web/client/src/app/UserMenu.tsx
+  s_7b4e0355ffc0d7::t_a1c0e4aa13eb1b 11,254-258
+web/client/src/app/__tests__/utils.test.ts
+  s_7b4e0355ffc0d7::t_4a6f79448ce887 3,56-69
+web/client/src/app/endpoints.ts
+  s_7b4e0355ffc0d7::t_30919151c4dd5f 2,20,35-49
+web/client/src/app/test-utils.tsx
+  s_7b4e0355ffc0d7::t_4663aaf02ba032 86-88
+web/client/src/app/ui/icons.tsx
+  s_7b4e0355ffc0d7::t_29b5d61e01c95d 36
+web/client/src/app/utils.ts
+  s_7b4e0355ffc0d7::t_b3dbef96517c26 74-93
+web/client/src/pages/AdminStoragePage.tsx
+  s_7b4e0355ffc0d7::t_64b30908910ab6 1-31
+web/client/src/pages/CompanyDetailPage.tsx
+  s_7b4e0355ffc0d7::t_80264deff54b39 13,83
+web/client/src/pages/StorageManager.tsx
+  s_7b4e0355ffc0d7::t_0c1519fe630b74 1-239
+web/client/src/pages/StorageMeter.tsx
+  s_7b4e0355ffc0d7::t_5eab9a94d99183 1-27
+web/client/src/pages/StorageQuotaCard.tsx
+  s_7b4e0355ffc0d7::t_2d29327f392fde 1-111
+web/client/src/pages/__tests__/StorageManager.test.tsx
+  s_7b4e0355ffc0d7::t_380d9ba357afdd 1-158
+web/client/src/pages/__tests__/StorageQuotaCard.test.tsx
+  s_7b4e0355ffc0d7::t_32f27404812260 1-109
+web/client/src/styles/app.css
+  s_7b4e0355ffc0d7::t_a740a5b9078327 106-120
+web/client/src/styles/workspace.css
+  s_7b4e0355ffc0d7::t_d860b4759df4ed 349-354
+web/client/src/workspace/editor/EditorPanel.tsx
+  s_7b4e0355ffc0d7::t_1851946e781ac6 19-22,59-92,176-196,296-305,323,413-435
+web/client/src/workspace/editor/EditorToolbar.tsx
+  s_7b4e0355ffc0d7::t_6620a1f289b8fa 6,8-9,14,43-46,96-101
+web/client/src/workspace/editor/attachments.test.ts
+  s_7b4e0355ffc0d7::t_e57edb55e52eb0 1-156
+web/client/src/workspace/editor/attachments.ts
+  s_7b4e0355ffc0d7::t_7d42e17bbc126f 1-142
+web/client/src/workspace/editor/commands.ts
+  s_7b4e0355ffc0d7::t_d624f5f1d76723 161-181
+web/client/src/workspace/lib/embed.test.ts
+  s_7b4e0355ffc0d7::t_da526fca9d549c 1-242
+web/client/src/workspace/lib/embed.ts
+  s_7b4e0355ffc0d7::t_dba011fa5fd88c 1-212
+web/client/src/workspace/lib/markdown.ts
+  s_7b4e0355ffc0d7::t_c6638cda409951 7,10,54-92,153
+web/client/src/workspace/preview/PreviewPanel.tsx
+  s_7b4e0355ffc0d7::t_b4c2e44d58144b 4-5,53-59,141
+web/client/src/workspace/ui/icons.tsx
+  s_7b4e0355ffc0d7::t_33789da6a626e5 63-66
+web/docs/API.md
+  s_7b4e0355ffc0d7::t_24af9742801e18 133-152,179,198-200,261
+web/server/src/app.ts
+  s_7b4e0355ffc0d7::t_5a866049ffcb1e 51-52,63-69,109,121,143,173-174,207-208
+web/server/src/config.ts
+  s_7b4e0355ffc0d7::t_a790098539067c 36-38,61-78,131-135
+web/server/src/db/migrations.ts
+  s_7b4e0355ffc0d7::t_113dce14baaef8 252-277
+web/server/src/lib/http.ts
+  s_7b4e0355ffc0d7::t_fcaab1c84de18b 3-11,13
+web/server/src/lib/models.ts
+  s_7b4e0355ffc0d7::t_96ca2cea67096b 25-28
+web/server/src/modules/attachments/routes.ts
+  s_7b4e0355ffc0d7::t_637687086e697a 1-105
+web/server/src/modules/attachments/service.ts
+  s_7b4e0355ffc0d7::t_a0a7477f837e46 1-229
+web/server/src/modules/companies/routes.ts
+  s_7b4e0355ffc0d7::t_90898e6618ac98 5,19-20
+web/server/src/modules/companies/service.ts
+  s_7b4e0355ffc0d7::t_9c12780e27b039 14-15,21,23-24,27-31,39-41,58,63,135,140-143
+web/server/src/modules/importexport/markdown.ts
+  s_7b4e0355ffc0d7::t_583f275f793f74 27-31,51-59,76-77
+web/server/src/modules/importexport/routes.ts
+  s_7b4e0355ffc0d7::t_2ec21d27a3cb5e 10,19,57,63,67,72
+web/server/test/attachments-admin.test.ts
+  s_7b4e0355ffc0d7::t_2a1412870eebab 1-287
+web/server/test/attachments.test.ts
+  s_7b4e0355ffc0d7::t_94bea6d09d98bf 1-128
+web/server/test/helpers.ts
+  s_7b4e0355ffc0d7::t_39052d139554c2 97,101
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a73acb1ee485c60f5bec0321e40300a1c6ac5ed8",
+  "prompts": {},
+  "sessions": {
+    "s_7b4e0355ffc0d7": {
+      "agent_id": {
+        "tool": "github-copilot",
+        "id": "s_7b4e0355ffc0d7",
+        "model": "unknown"
+      },
+      "human_author": "Dawood Ali <dawood.ali@example.com>"
+    }
+  }
+}
