@@ -3,11 +3,15 @@ import {
   IconBold,
   IconCode,
   IconCodeBlock,
+  IconClipboardImage,
   IconDiagram,
+  IconEmbed,
+  IconImage,
   IconItalic,
   IconLink,
   IconListBullet,
   IconListNumber,
+  IconPaperclip,
   IconQuote,
   IconRedo,
   IconRule,
@@ -36,6 +40,10 @@ export type ToolbarAction =
   | 'quote'
   | 'codeblock'
   | 'diagram'
+  | 'image'
+  | 'pasteImage'
+  | 'attach'
+  | 'embed'
   | 'table'
   | 'rule'
   | 'undo'
@@ -84,6 +92,12 @@ const GROUPS: Btn[][] = [
     { id: 'diagram', label: 'Diagram (Mermaid)', icon: <IconDiagram /> },
     { id: 'table', label: 'Table', icon: <IconTable /> },
     { id: 'rule', label: 'Horizontal rule', icon: <IconRule /> },
+  ],
+  [
+    { id: 'image', label: 'Insert image from file', icon: <IconImage /> },
+    { id: 'pasteImage', label: 'Paste image from clipboard', icon: <IconClipboardImage />, shortcut: `${mod}V in the editor` },
+    { id: 'attach', label: 'Attach file (documents, audio, video)', icon: <IconPaperclip /> },
+    { id: 'embed', label: 'Embed a web page or video', icon: <IconEmbed /> },
   ],
 ];
 

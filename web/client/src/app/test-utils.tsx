@@ -83,6 +83,9 @@ export function makeCompany(overrides: Partial<Company> = {}): Company {
     userCount: 3,
     documentCount: 12,
     sharedAiAllowed: false,
+    attachmentUsedBytes: 0,
+    attachmentQuotaBytes: 1024 * 1024 * 1024,
+    attachmentQuotaCustom: false,
     createdAt: '2025-01-01T00:00:00.000Z',
     ...overrides,
   };

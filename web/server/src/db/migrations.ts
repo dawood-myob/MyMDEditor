@@ -251,6 +251,32 @@ ALTER TABLE companies ADD COLUMN shared_llm_allowed INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE ai_company_settings ADD COLUMN source TEXT NOT NULL DEFAULT 'own' CHECK (source IN ('own','shared'));
 `,
   },
+  {
+    id: 7,
+    name: 'attachments',
+    sql: `
+CREATE TABLE attachments (
+  id TEXT PRIMARY KEY,
+  company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  mime TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('image','file')),
+  size INTEGER NOT NULL,
+  created_at TEXT NOT NULL,
+  created_by TEXT,
+  created_by_name TEXT
+);
+CREATE INDEX ix_attachments_company ON attachments (company_id, created_at);
+`,
+  },
+  {
+    id: 8,
+    name: 'attachment_quota',
+    sql: `
+-- NULL = use the server default (MAX_ATTACHMENT_STORAGE_MB); set per company by the platform administrator
+ALTER TABLE companies ADD COLUMN attachment_quota_bytes INTEGER;
+`,
+  },
 ];
 
 export function migrate(db: Db): number {

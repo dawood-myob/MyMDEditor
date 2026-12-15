@@ -33,6 +33,9 @@ export interface Config {
     maxZipEntries: number;
     maxZipUncompressedBytes: number;
   };
+  attachments: { maxBytes: number; maxCompanyBytes: number };
+  /** Hosts allowed in embedded frames (CSP frame-src). A leading "*." matches subdomains; "*" allows any https site. */
+  embedHosts: string[];
   versions: { maxPerDocument: number; autoIntervalMs: number };
   persist: { debounceMs: number; maxWaitMs: number };
   wsMaxConnections: number;
@@ -54,6 +57,24 @@ export interface Config {
     publicUrl: string | null;
   };
 }
+
+export const DEFAULT_EMBED_HOSTS = [
+  'www.youtube.com',
+  'www.youtube-nocookie.com',
+  'player.vimeo.com',
+  'www.loom.com',
+  'www.google.com',
+  'docs.google.com',
+  'drive.google.com',
+  'maps.google.com',
+  'codepen.io',
+  'www.figma.com',
+  'miro.com',
+  'app.diagrams.net',
+  'view.officeapps.live.com',
+  'app.powerbi.com',
+  'open.spotify.com',
+];
 
 const serverRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -107,6 +128,11 @@ export function loadConfig(env: Env = process.env): Config {
       maxZipEntries: num(env.MAX_IMPORT_ZIP_ENTRIES, 5000, 1),
       maxZipUncompressedBytes: Math.floor(num(env.MAX_IMPORT_UNZIPPED_MB, 200, 0.001) * mb),
     },
+    attachments: {
+      maxBytes: Math.floor(num(env.MAX_ATTACHMENT_MB, 25, 0.001) * mb),
+      maxCompanyBytes: Math.floor(num(env.MAX_ATTACHMENT_STORAGE_MB, 1024, 0.001) * mb),
+    },
+    embedHosts: [...new Set([...DEFAULT_EMBED_HOSTS, ...(env.EMBED_ALLOWED_HOSTS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean)])],
     versions: { maxPerDocument: 200, autoIntervalMs: 10 * 60 * 1000 },
     persist: { debounceMs: num(env.PERSIST_DEBOUNCE_MS, 1500, 1), maxWaitMs: num(env.PERSIST_MAX_WAIT_MS, 10000, 1) },
     wsMaxConnections: num(env.WS_MAX_CONNECTIONS, 2000, 1),

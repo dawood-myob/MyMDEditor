@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { resolveRelativePath } from '../lib/paths';
 import { enhanceDiagrams } from '../lib/diagrams';
-import { HEADING_ID_PREFIX, renderMarkdown } from '../lib/markdown';
+import { enhanceEmbeds, patchContent } from '../lib/embed';
+import { ATTACHMENT_PREFIX, HEADING_ID_PREFIX, renderMarkdown } from '../lib/markdown';
 import { collectAnchors, lineOfElement, lineToTop, topToLine, type LineAnchor } from '../lib/scrollmap';
 import { LoopGuard } from '../state/bus';
 import { useDocText } from '../state/useDocText';
@@ -49,7 +50,13 @@ export default function PreviewPanel() {
   // Keep the scroll position tied to the editor's top line when the content is re-rendered.
   useLayoutEffect(() => {
     if (content.current) {
-      content.current.innerHTML = rendered;
+      // Pages with embedded frames are patched in place so unchanged blocks (and their live iframes) are not reloaded on every edit.
+      if (rendered.includes('mdhub-embed') || content.current.querySelector('.mdhub-embed')) {
+        patchContent(content.current, rendered);
+        enhanceEmbeds(content.current);
+      } else {
+        content.current.innerHTML = rendered;
+      }
       enhanceDiagrams(content.current, () => {
         // a diagram finished drawing and changed the height of the page
         anchorsDirty.current = true;
@@ -131,7 +138,7 @@ export default function PreviewPanel() {
         return;
       }
 
-      if (!/^(https?:|mailto:|tel:)/i.test(href)) {
+      if (!/^(https?:|mailto:|tel:)/i.test(href) && !href.startsWith(ATTACHMENT_PREFIX)) {
         e.preventDefault();
         const resolved = currentDoc ? resolveRelativePath(currentDoc.path, href) : null;
         if (resolved) {

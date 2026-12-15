@@ -24,6 +24,11 @@ export const escapeHtml = (s: string): string =>
 
 type MD = InstanceType<typeof MarkdownIt>;
 
+/** Per-render context: lets exports swap in-app attachment image URLs for self-contained data URIs. */
+export interface RenderEnv {
+  resolveImage?: (src: string) => string | null;
+}
+
 function create(kind: 'html' | 'docx'): MD {
   const md: MD = new MarkdownIt({
     html: false,
@@ -43,6 +48,15 @@ function create(kind: 'html' | 'docx'): MD {
   md.use(anchor, { slugify: (s: string) => encodeURIComponent(s.trim().toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, '').replace(/\s+/g, '-')) });
   md.use(footnote);
   md.use(taskLists, { enabled: false });
+  {
+    const base = md.renderer.rules.image!;
+    md.renderer.rules.image = (tokens, idx, options, env, self) => {
+      const tok = tokens[idx]!;
+      const resolved = (env as RenderEnv | undefined)?.resolveImage?.(String(tok.attrGet('src') ?? ''));
+      if (resolved) tok.attrSet('src', resolved);
+      return base(tokens, idx, options, env, self);
+    };
+  }
   if (kind === 'docx') {
     // html-to-docx would fetch remote images itself (SSRF); only embedded raster images are kept.
     const original = md.renderer.rules.image!;
@@ -59,8 +73,8 @@ function create(kind: 'html' | 'docx'): MD {
 const htmlMd = create('html');
 const docxMd = create('docx');
 
-export const renderMarkdown = (src: string): string => htmlMd.render(src);
-export const renderMarkdownForDocx = (src: string): string => docxMd.render(src);
+export const renderMarkdown = (src: string, env: RenderEnv = {}): string => htmlMd.render(src, env as never);
+export const renderMarkdownForDocx = (src: string, env: RenderEnv = {}): string => docxMd.render(src, env as never);
 
 /** Self-contained styled page. Remote images are only allowed for the browser variant (not for PDF). */
 export function buildHtmlPage(title: string, body: string, opts: { allowRemoteImages: boolean }): string {

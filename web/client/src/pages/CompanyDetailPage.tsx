@@ -10,6 +10,7 @@ import { EmptyState } from '../app/ui/EmptyState';
 import { IconAlert, IconBuilding } from '../app/ui/icons';
 import { Skeleton } from '../app/ui/Skeleton';
 import { formatDate } from '../app/utils';
+import { StorageQuotaCard } from './StorageQuotaCard';
 import { UsersManager } from './UsersManager';
 
 export default function CompanyDetailPage() {
@@ -79,6 +80,7 @@ export default function CompanyDetailPage() {
               {company.disabled && <p className="muted">Users of a disabled company cannot sign in until it is enabled again.</p>}
             </div>
           </div>
+          <StorageQuotaCard company={company} onChanged={setCompany} />
           <UsersManager companyId={company.id} canManage canLink currentUserId={user?.id} />
         </>
       )}

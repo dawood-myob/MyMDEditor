@@ -48,6 +48,8 @@ import { v1Routes } from './modules/api/v1.js';
 import { mcpRoutes } from './modules/api/mcp.js';
 import { DashboardService } from './modules/dashboard/service.js';
 import { dashboardRoutes } from './modules/dashboard/routes.js';
+import { AttachmentService } from './modules/attachments/service.js';
+import { attachmentRoutes } from './modules/attachments/routes.js';
 
 export interface BuiltApp {
   app: FastifyInstance;
@@ -57,6 +59,13 @@ export interface BuiltApp {
 }
 
 const MB = 1024 * 1024;
+
+/** CSP frame-src sources for the embed allow-list: always https, "*" means any https site. */
+export function frameSources(hosts: string[]): string[] {
+  if (hosts.includes('*')) return ['https:'];
+  const out = hosts.filter((h) => /^(\*\.)?[a-z0-9.-]+$/.test(h)).map((h) => `https://${h}`);
+  return out.length > 0 ? out : ["'none'"];
+}
 
 export async function createApp(config: Config): Promise<BuiltApp> {
   fs.mkdirSync(config.dataDir, { recursive: true });
@@ -97,6 +106,7 @@ export async function createApp(config: Config): Promise<BuiltApp> {
   const apiClients = new ApiClientService(db, config);
   const apiLimiter = new ClientRateLimiter(config.api.rateLimitPerMin);
   const apiWorkspace = new ApiWorkspace(ctx, tree, docs, search);
+  const attachments = new AttachmentService(ctx);
 
   await app.register(fastifyCookie);
   await app.register(fastifyHelmet, {
@@ -108,6 +118,7 @@ export async function createApp(config: Config): Promise<BuiltApp> {
         'style-src': ["'self'", "'unsafe-inline'"],
         'img-src': ["'self'", 'data:', 'blob:', 'https:', 'http:'],
         'font-src': ["'self'", 'data:'],
+        'frame-src': frameSources(config.embedHosts),
         'connect-src': ["'self'", 'ws:', 'wss:'],
         'worker-src': ["'self'", 'blob:'],
         'object-src': ["'none'"],
@@ -129,6 +140,7 @@ export async function createApp(config: Config): Promise<BuiltApp> {
     // /api/v1 (except the token endpoint) and /mcp are limited per client instead of per IP
     allowList: (req) =>
       !req.url.startsWith('/api/') ||
+      (req.method === 'GET' && req.url.startsWith('/api/attachments/')) ||
       req.url.startsWith('/api/health') ||
       req.url.startsWith('/api/events') ||
       (req.url.startsWith('/api/v1/') && !req.url.startsWith('/api/v1/oauth/')),
@@ -158,7 +170,8 @@ export async function createApp(config: Config): Promise<BuiltApp> {
   app.addHook('onRequest', authHook(ctx));
   app.addHook('onSend', async (req, reply, payload) => {
     reply.header('x-request-id', req.id);
-    if (req.url.startsWith('/api')) reply.header('cache-control', 'no-store');
+    // a route may set its own policy (attachments are immutable and cached privately)
+    if (req.url.startsWith('/api') && !reply.hasHeader('cache-control')) reply.header('cache-control', 'no-store');
     return payload;
   });
 
@@ -191,7 +204,8 @@ export async function createApp(config: Config): Promise<BuiltApp> {
   await app.register(versionRoutes(ctx, versions, docs));
   await app.register(searchRoutes(search));
   await app.register(dashboardRoutes(new DashboardService(ctx)));
-  await app.register(importExportRoutes(ctx, importExport, docs));
+  await app.register(attachmentRoutes(ctx, attachments));
+  await app.register(importExportRoutes(ctx, importExport, docs, attachments));
   await app.register(eventRoutes(ctx));
   await app.register(aiRoutes(ctx, ai));
   await app.register(accountRoutes(ctx));

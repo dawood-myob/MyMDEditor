@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { IconCode, IconSparkles, IconUsers } from './ui/icons';
+import { IconCode, IconFiles, IconSparkles, IconUsers } from './ui/icons';
 
 /** Section switcher shared by the company-admin pages. */
 export function AdminTabs() {
@@ -13,6 +13,9 @@ export function AdminTabs() {
       </NavLink>
       <NavLink to="/admin/api" className="app-admin-tab">
         <IconCode size={15} /> API access
+      </NavLink>
+      <NavLink to="/admin/files" className="app-admin-tab">
+        <IconFiles size={15} /> Files
       </NavLink>
     </nav>
   );

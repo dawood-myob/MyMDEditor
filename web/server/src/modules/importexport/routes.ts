@@ -7,6 +7,7 @@ import { parse, idParams, zId } from '../../lib/schema.js';
 import { actorOf, requireWorkspace } from '../../auth/guard.js';
 import type { DocumentService } from '../documents/service.js';
 import type { ImportExportService, ImportFile } from './service.js';
+import type { AttachmentService } from '../attachments/service.js';
 import { buildHtmlPage, renderMarkdown, renderMarkdownForDocx } from './markdown.js';
 import { renderPdf } from './pdf.js';
 
@@ -15,7 +16,7 @@ const exportQuery = z.object({ format: z.enum(['md', 'html', 'pdf', 'docx']).def
 
 const stem = (name: string): string => name.replace(/\.md$/i, '');
 
-export function importExportRoutes(ctx: AppContext, svc: ImportExportService, docs: DocumentService) {
+export function importExportRoutes(ctx: AppContext, svc: ImportExportService, docs: DocumentService, attachments: AttachmentService) {
   return async (app: FastifyInstance): Promise<void> => {
     app.post('/api/import', async (req) => {
       const { auth, companyId } = requireWorkspace(req, 'workspace.write');
@@ -53,21 +54,22 @@ export function importExportRoutes(ctx: AppContext, svc: ImportExportService, do
       const { format } = parse(exportQuery, req.query);
       const doc = docs.get(companyId, id);
       const base = stem(doc.name);
+      const env = { resolveImage: (src: string) => attachments.imageDataUri(companyId, src) };
       reply.header('cache-control', 'no-store');
       switch (format) {
         case 'md':
           return reply.header('content-type', 'text/markdown; charset=utf-8').header('content-disposition', attachment(doc.name)).send(doc.content);
         case 'html': {
-          const html = buildHtmlPage(base, renderMarkdown(doc.content), { allowRemoteImages: true });
+          const html = buildHtmlPage(base, renderMarkdown(doc.content, env), { allowRemoteImages: true });
           return reply.header('content-type', 'text/html; charset=utf-8').header('content-disposition', attachment(`${base}.html`)).send(html);
         }
         case 'pdf': {
-          const html = buildHtmlPage(base, renderMarkdown(doc.content), { allowRemoteImages: false });
+          const html = buildHtmlPage(base, renderMarkdown(doc.content, env), { allowRemoteImages: false });
           const pdf = await renderPdf(html, { executablePath: ctx.config.chromiumPath, noSandbox: ctx.config.chromiumNoSandbox });
           return reply.header('content-type', 'application/pdf').header('content-disposition', attachment(`${base}.pdf`)).send(pdf);
         }
         case 'docx': {
-          const html = buildHtmlPage(base, renderMarkdownForDocx(doc.content), { allowRemoteImages: false });
+          const html = buildHtmlPage(base, renderMarkdownForDocx(doc.content, env), { allowRemoteImages: false });
           const { default: htmlToDocx } = await import('html-to-docx');
           const fn = (typeof htmlToDocx === 'function' ? htmlToDocx : (htmlToDocx as { default: typeof htmlToDocx }).default) as typeof htmlToDocx;
           const out = await fn(html, null, { table: { row: { cantSplit: true } }, footer: false, pageNumber: false });

@@ -22,6 +22,10 @@ export interface Company {
   documentCount: number;
   /** the platform administrator lets this company use the shared Cortexa AI model */
   sharedAiAllowed: boolean;
+  /** bytes of uploaded images / files, and the limit that applies (own override or the server default) */
+  attachmentUsedBytes: number;
+  attachmentQuotaBytes: number;
+  attachmentQuotaCustom: boolean;
   createdAt: string;
 }
 

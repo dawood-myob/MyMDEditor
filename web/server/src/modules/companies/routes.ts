@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { parse, idParams } from '../../lib/schema.js';
 import { requirePermission } from '../../auth/guard.js';
-import { CompanyService } from './service.js';
+import { CompanyService, MAX_ATTACHMENT_QUOTA_MB } from './service.js';
 
 const createSchema = z.object({
   name: z.string().trim().min(1).max(100),
@@ -16,6 +16,8 @@ const patchSchema = z.object({
   name: z.string().trim().min(1).max(100).optional(),
   disabled: z.boolean().optional(),
   sharedAiAllowed: z.boolean().optional(),
+  // megabytes; null = back to the server default
+  attachmentQuotaMb: z.number().min(0).max(MAX_ATTACHMENT_QUOTA_MB).nullable().optional(),
 });
 
 const deleteQuery = z.object({ confirm: z.string().optional() });

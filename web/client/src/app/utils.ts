@@ -71,6 +71,26 @@ export function formatDate(iso: string | null | undefined): string {
   return Number.isNaN(d.getTime()) ? '–' : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(d);
 }
 
+/** 1536 -> "1.5 KB" */
+export function formatBytes(n: number): string {
+  if (!Number.isFinite(n) || n < 0) {
+    return '–';
+  }
+
+  if (n < 1024) {
+    return `${Math.round(n)} B`;
+  }
+
+  const units = ['KB', 'MB', 'GB', 'TB', 'PB'];
+  let value = n;
+  let i = -1;
+  do {
+    value /= 1024;
+    i++;
+  } while (value >= 1024 && i < units.length - 1);
+  return `${value >= 100 || Number.isInteger(value) ? Math.round(value) : value.toFixed(1)} ${units[i]}`;
+}
+
 export function slugify(name: string): string {
   return name
     .normalize('NFKD')

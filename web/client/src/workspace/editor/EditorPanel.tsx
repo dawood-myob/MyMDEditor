@@ -16,7 +16,10 @@ import { uniqueName } from '../lib/names';
 import { IconCloudOff, IconCheck, IconFilePlus } from '../ui/icons';
 import { EmptyArt } from '../ui/EmptyArt';
 import { editorTheme, highlightExtension } from './cmTheme';
-import { exitEmptyTaskItem, insertCodeBlock, insertDiagram, insertLink, insertRule, insertTable, setHeading, toggleInline, toggleLinePrefix } from './commands';
+import { exitEmptyTaskItem, insertCodeBlock, insertDiagram, insertEmbed, insertLink, insertRule, insertTable, setHeading, toggleInline, toggleLinePrefix } from './commands';
+import { ClipboardUnavailableError, filesFromPaste, insertUploads, readClipboardImages } from './attachments';
+import { describeError } from '../state/useTreeData';
+import { useToast } from '../ui/Toast';
 import { PresenceAvatars } from './PresenceAvatars';
 import { EditorToolbar, type ToolbarAction } from './EditorToolbar';
 
@@ -53,6 +56,40 @@ export default function EditorPanel() {
   const [undo, setUndo] = useState({ canUndo: false, canRedo: false });
   const people = usePresence(session?.awareness ?? null, user.id);
   const saveState = useSaveState(session, status);
+  const toast = useToast();
+  const imageInput = useRef<HTMLInputElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  // Uploads files and puts their markdown at the given range (default: the selection). Held in a ref so the editor's event
+  // handlers, created once per session, always call the current version.
+  const uploadFiles = (files: File[], from?: number, to?: number): void => {
+    const view = viewRef.current;
+    if (!view || files.length === 0 || latest.current.locked) return;
+    const ytext = session?.ytext;
+    const sel = view.state.selection.main;
+    void insertUploads(view, files, from ?? sel.from, to ?? sel.to, {
+      alive: () => viewRef.current === view,
+      detached: (mark, text) => {
+        const at = ytext?.toString().indexOf(mark) ?? -1;
+        if (ytext && at >= 0) ytext.doc?.transact(() => { ytext.delete(at, mark.length); if (text) ytext.insert(at, text); });
+      },
+    }).then((out) => {
+      for (const f of out.failed) toast.error(`Could not upload ${f.name}: ${f.message}`);
+    });
+  };
+  const uploadRef = useRef(uploadFiles);
+  uploadRef.current = uploadFiles;
+
+  const pasteFromClipboard = async (): Promise<void> => {
+    try {
+      const files = await readClipboardImages();
+      if (files.length === 0) toast.info('There is no image on the clipboard. Copy or snip one first.');
+      else uploadRef.current(files);
+    } catch (err) {
+      if (err instanceof ClipboardUnavailableError) toast.info(`${err.message}. Click in the editor and press Ctrl+V (⌘V on Mac) to paste the image instead.`);
+      else toast.error(describeError(err, 'Could not read the clipboard'));
+    }
+  };
 
   // typing is only allowed after the first sync: the server seeds the text, clients must never insert into an empty doc first
   const locked = readOnly || !everSynced;
@@ -136,6 +173,27 @@ export default function EditorPanel() {
             }
           }),
           EditorView.domEventHandlers({
+            paste: (e) => {
+              if (latest.current.locked) return false;
+              const files = filesFromPaste(e.clipboardData);
+              if (files.length === 0) return false;
+              e.preventDefault();
+              uploadRef.current(files);
+              return true;
+            },
+            dragover: (e) => {
+              if (latest.current.locked || !e.dataTransfer?.types.includes('Files')) return false;
+              e.preventDefault();
+              return true;
+            },
+            drop: (e, v) => {
+              const files = Array.from(e.dataTransfer?.files ?? []);
+              if (latest.current.locked || files.length === 0) return false;
+              e.preventDefault();
+              const at = v.posAtCoords({ x: e.clientX, y: e.clientY }) ?? v.state.selection.main.head;
+              uploadRef.current(files, at, at);
+              return true;
+            },
             focus: () => {
               if (!latest.current.locked) awareness.setLocalStateField('editing', true);
             },
@@ -235,6 +293,16 @@ export default function EditorPanel() {
   }, [everSynced, session, runPendingFind]);
 
   const act = (a: ToolbarAction) => {
+    if (a === 'pasteImage') {
+      if (!latest.current.locked) void pasteFromClipboard();
+      return;
+    }
+
+    if (a === 'image' || a === 'attach') {
+      (a === 'image' ? imageInput : fileInput).current?.click();
+      return;
+    }
+
     const view = viewRef.current;
     if (!view) return;
     switch (a) {
@@ -252,6 +320,7 @@ export default function EditorPanel() {
       case 'quote': toggleLinePrefix(view, 'quote'); break;
       case 'codeblock': insertCodeBlock(view); break;
       case 'diagram': insertDiagram(view); break;
+      case 'embed': insertEmbed(view); break;
       case 'table': insertTable(view); break;
       case 'rule': insertRule(view); break;
       case 'undo': session?.undoManager.undo(); break;
@@ -341,6 +410,29 @@ export default function EditorPanel() {
         </div>
       </div>
       <div className="ws-editor-body">
+        <input
+          ref={imageInput}
+          type="file"
+          accept="image/png,image/jpeg,image/gif,image/webp,image/avif"
+          multiple
+          hidden
+          data-testid="image-input"
+          onChange={(e) => {
+            uploadRef.current(Array.from(e.target.files ?? []));
+            e.target.value = '';
+          }}
+        />
+        <input
+          ref={fileInput}
+          type="file"
+          multiple
+          hidden
+          data-testid="attach-input"
+          onChange={(e) => {
+            uploadRef.current(Array.from(e.target.files ?? []));
+            e.target.value = '';
+          }}
+        />
         <div ref={hostRef} className="ws-editor-host" style={style} data-testid="editor-host" />
         {!everSynced && closed === null && (
           <div className="ws-editor-loading" role="status">

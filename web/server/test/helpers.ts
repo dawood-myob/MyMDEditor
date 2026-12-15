@@ -94,11 +94,11 @@ export class Client {
     return this.request('POST', '/api/auth/login', { ...(company !== undefined ? { company } : {}), username, password });
   }
 
-  async upload(url: string, files: { name: string; data: Buffer | string }[]): Promise<Res> {
+  async upload(url: string, files: { name: string; data: Buffer | string }[], field = 'files'): Promise<Res> {
     const boundary = `----t${randomUUID().replace(/-/g, '')}`;
     const parts: Buffer[] = [];
     for (const f of files) {
-      parts.push(Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="files"; filename="${f.name}"\r\nContent-Type: application/octet-stream\r\n\r\n`));
+      parts.push(Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="${field}"; filename="${f.name}"\r\nContent-Type: application/octet-stream\r\n\r\n`));
       parts.push(Buffer.isBuffer(f.data) ? f.data : Buffer.from(f.data));
       parts.push(Buffer.from('\r\n'));
     }

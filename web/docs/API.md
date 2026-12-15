@@ -130,6 +130,26 @@ Automatic versions: when the last editor disconnects (if content changed since t
 
 Per-document analysis is cached in memory by `id:updated_at:size`, so repeated calls only re-read what changed.
 
+## Attachments (editor+ to upload, viewer+ to read)
+
+| | |
+|---|---|
+| `POST /api/attachments` (multipart/form-data, one part named `file`) | store a file for use in documents -> `201 { attachment: { id, name, mime, kind: "image"\|"file"\|"audio"\|"video", size, url, createdAt } }`. `kind` is decided from the file's bytes: PNG / JPEG / GIF / WebP / AVIF are `image`; MP3, WAV, OGG, FLAC, M4A are `audio`; MP4, WebM are `video`; everything else (including SVG and HTML) is `file`. Limits: `MAX_ATTACHMENT_MB` per file, and the company's storage limit (`MAX_ATTACHMENT_STORAGE_MB` unless a platform admin set another one) -> `413 payload_too_large` with `details.quota = "attachment_storage"` |
+| `GET /api/attachments/:id` and `GET /api/attachments/:id/:name` | the bytes, company-scoped (`404` for other companies). Images, audio and video are served inline (audio / video support `Range` requests: `206`, `416`), other files as downloads; always `nosniff` and `content-security-policy: default-src 'none'; sandbox`, `cache-control: private, max-age=86400` |
+
+Company administrators (`users.manage`) manage the stored files. A platform admin has no company and gets `403`.
+
+| | |
+|---|---|
+| `GET /api/admin/attachments?search=&sort=date\|size\|name&limit=&offset=` | `{ usage: { usedBytes, quotaBytes, quotaCustom, fileCount, maxFileBytes }, total, attachments: [{ id, name, mime, kind, size, url, createdAt, createdByName, references }] }`. `search` matches part of the file name (case-insensitive, wildcards are literal); `limit` 1-200 (default 50); `references` is the number of documents that currently link to the file |
+| `DELETE /api/admin/attachments/:id` | delete the file and free its space -> `204` (`404` if unknown or from another company). Documents that still link to it show a broken image / dead link |
+
+The per-company storage limit is set by a platform admin with `PATCH /api/platform/companies/:id` and `{ attachmentQuotaMb: number | null }` (`null` = back to the server default, `0` = uploads off; lowering it below the current usage keeps existing files and blocks new uploads). Company objects carry `attachmentUsedBytes`, `attachmentQuotaBytes` and `attachmentQuotaCustom`. The limit is checked when a file is uploaded.
+
+Reference an upload from markdown with `![alt](url)` or `[name](url)` using the returned `url`; audio and video use their own block syntax, `@[audio](url "name")` and `@[video](url "name")`, on a line of their own (only this app's attachment URLs are accepted). Files live in `<DATA_DIR>/companies/<companyId>/attachments/<id>` (outside the mirrored `workspace/` folder, so they are never touched by reconcile and are included in backups). Uploads are held in memory while they are processed, so keep `MAX_ATTACHMENT_MB` modest.
+
+Embedded frames use `@[embed](https://...)` in markdown. The server only allows frames from the hosts in the Content-Security-Policy `frame-src`: a built-in list plus the `EMBED_ALLOWED_HOSTS` variable.
+
 ## Import / export
 
 | | |
@@ -156,6 +176,7 @@ Markdown rendering for HTML/PDF/DOCX: `markdown-it` with `html: false` (raw HTML
 ```
 <DATA_DIR>/mdhub.sqlite                      (WAL)
 <DATA_DIR>/companies/<companyId>/workspace/  <- mirrors the folder tree: Policies/HR/Leave.md
+<DATA_DIR>/companies/<companyId>/attachments/ <- uploaded images / files, one file per attachment id
 <DATA_DIR>/backups/                          <- optional, written by `npm run backup` (SQLite online backup + zip of workspaces)
 ```
 
@@ -174,6 +195,9 @@ The database is the source of truth for structure; the disk mirror is updated on
 | `ADMIN_USERNAME` | `admin` | bootstrap platform administrator (created only when no superadmin exists) |
 | `ADMIN_PASSWORD` | random, printed once in the log | bootstrap password; `mustChangePassword` is always true for the bootstrap admin |
 | `MAX_UPLOAD_MB` | `50` | multipart limit |
+| `MAX_ATTACHMENT_MB` | `25` | per-attachment limit |
+| `MAX_ATTACHMENT_STORAGE_MB` | `1024` | default attachment storage per company (a platform admin can set a different limit per company) |
+| `EMBED_ALLOWED_HOSTS` | - | extra `frame-src` hosts for embeds (comma list, `*.host` wildcards, `*` = any https) |
 | `LOG_LEVEL` | `info` | pino level |
 | `SEED_DEMO` | `false` | create a demo company `acme` (admin/editor/viewer users `acme-admin`, `editor`, `viewer`, password `Demo-Pass-1234`) with sample folders |
 | `CHROMIUM_PATH` | autodetect (`/usr/bin/chromium`, Edge/Chrome on Windows) | for PDF export |
@@ -234,7 +258,7 @@ interface AiStatus {                                  // safe for every company 
 | `PUT /api/platform/ai/shared` | platform admin | `{ enabled?, name? (1-60), endpoint? (http(s) URL on a private/LAN or local host), model?, apiKey?, clearKey?, reasoning?: 'default'\|'off'\|'low'\|'medium'\|'high', firstResponseTimeoutSeconds? (10-900), maxConcurrent? (1-16) }` -> `200 SharedLlmConfig` |
 | `POST /api/platform/ai/shared/test` | platform admin | optional body as PUT to test **unsaved** values. Lists `/models`, runs a tiny completion (capped at 90 s) and returns `200 { ok, message, latencyMs, model, models[] }`. Rate limited. |
 | `GET /api/platform/ai/logs?limit=` | platform admin | `200 AiLogs` for requests that used the shared model (all companies; entries carry `company` and `tokensPerSec`) |
-| `PATCH /api/platform/companies/:id` | platform admin | also accepts `sharedAiAllowed: boolean` (lets that company choose the shared model; turning it off pauses AI for a company that chose the shared model until it switches back to its own key) |
+| `PATCH /api/platform/companies/:id` | platform admin | also accepts `sharedAiAllowed: boolean` (lets that company choose the shared model; turning it off pauses AI for a company that chose the shared model until it switches back to its own key) and `attachmentQuotaMb: number \| null` (the company's file storage limit, see Attachments) |
 
 Errors: `403 forbidden` for non-admins on settings endpoints; `409 conflict` (`details.reason = "ai_not_configured"`) when the chat is requested with no usable provider; `409 conflict` with `details.reason = "ai_shared_unavailable"` (the shared model is off, withdrawn or not allowed; there is **no** fallback to the company's own key) or `"ai_shared_busy"` (concurrency cap reached; nothing was started); `429 rate_limited` (per-user, `AI_RATE_LIMIT_PER_MIN`, default 20/min, and max 2 concurrent streams); `400 validation` for invalid endpoint (must be https and a public host, see `AI_ALLOW_PRIVATE_ENDPOINTS`).
 

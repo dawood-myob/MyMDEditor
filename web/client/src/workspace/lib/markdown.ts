@@ -4,8 +4,10 @@ import MarkdownIt from 'markdown-it';
 import anchor from 'markdown-it-anchor';
 import footnote from 'markdown-it-footnote';
 import taskLists from 'markdown-it-task-lists';
+import { parseEmbed, parseMedia } from './embed';
 
 export const HEADING_ID_PREFIX = 'md-';
+export const ATTACHMENT_PREFIX = '/api/attachments/';
 
 const SAFE_DATA_IMAGE = /^data:image\/(?:png|gif|jpe?g|webp|avif|bmp);/i;
 const HTTP_URL = /^https?:\/\//i;
@@ -48,6 +50,45 @@ function createMarkdown(): MarkdownInstance {
   md.use(taskLists, { enabled: false, label: false });
   md.use(footnote);
   md.use(anchor, { slugify, tabIndex: false });
+
+  // Embedded frames: `@[embed](https://…)` or a pasted <iframe> snippet on its own lines. Renders an inert placeholder only;
+  // the preview turns it into a sandboxed <iframe> after sanitising (see lib/embed.ts).
+  md.block.ruler.before('paragraph', 'mdhub_embed', (state, startLine, endLine, silent) => {
+    if (state.sCount[startLine]! - state.blkIndent >= 4) return false;
+    const first = state.src.slice(state.bMarks[startLine]! + state.tShift[startLine]!, state.eMarks[startLine]!);
+    let last = startLine;
+    let text = first;
+    if (/^<iframe\b/i.test(first.trim())) {
+      while (!/<\/iframe>\s*$/i.test(text) && last + 1 < endLine && last - startLine < 15) {
+        last++;
+        text += ' ' + state.src.slice(state.bMarks[last]!, state.eMarks[last]!);
+      }
+    } else if (!first.startsWith('@[')) {
+      return false;
+    }
+
+    const spec = parseMedia(text) ?? parseEmbed(text);
+    if (!spec) return false;
+    if (silent) return true;
+    const token = state.push('mdhub_embed', '', 0);
+    token.map = [startLine, last + 1];
+    token.meta = { ...spec };
+    state.line = last + 1;
+    return true;
+  });
+  md.renderer.rules.mdhub_embed = (tokens, idx, _options, _env, self) => {
+    const token = tokens[idx]!;
+    const meta = token.meta as { src: string; title: string; host?: string; kind?: 'audio' | 'video' };
+    const e = md.utils.escapeHtml;
+    if (meta.kind) {
+      const name = meta.title || (meta.kind === 'audio' ? 'Audio' : 'Video');
+      return `<div class="mdhub-embed mdhub-media" data-embed-kind="${meta.kind}" data-embed-src="${e(meta.src)}" data-embed-title="${e(meta.title)}"${self.renderAttrs(token)}><a href="${e(meta.src)}">${e(name)}</a></div>\n`;
+    }
+
+    const { src, title, host } = meta;
+    const label = title || `Embedded content from ${host}`;
+    return `<div class="mdhub-embed" data-embed-src="${e(src)}" data-embed-title="${e(title)}"${self.renderAttrs(token)}><a href="${e(src)}">${e(label)}</a></div>\n`;
+  };
 
   // Heading ids get a prefix so they can never clash with application element ids / DOM globals.
   md.core.ruler.push('mdhub_prefix_ids', (state) => {
@@ -109,7 +150,7 @@ function getPurifier() {
 
     if (node.tagName === 'A') {
       const href = node.getAttribute('href') ?? '';
-      if (HTTP_URL.test(href) || href.startsWith('//')) {
+      if (HTTP_URL.test(href) || href.startsWith('//') || href.startsWith(ATTACHMENT_PREFIX)) {
         node.setAttribute('target', '_blank');
         node.setAttribute('rel', 'noopener noreferrer');
       } else {

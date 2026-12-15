@@ -158,6 +158,27 @@ export function insertDiagram(view: Target): boolean {
   return true;
 }
 
+const EMBED_URL = 'https://';
+
+/** Inserts an `@[embed](https://)` block (shown as a sandboxed frame in the preview) with the URL selected for pasting over. */
+export function insertEmbed(view: Target): boolean {
+  const { state } = view;
+  const tr = state.changeByRange((range) => {
+    const line = state.doc.lineAt(range.to);
+    const blank = line.text.trim() === '';
+    const from = blank ? line.from : line.to;
+    const prefix = blank ? '' : '\n\n';
+    const text = `${prefix}@[embed](${EMBED_URL})\n`;
+    const urlStart = from + prefix.length + '@[embed]('.length;
+    return {
+      changes: { from, to: blank ? line.to : from, insert: text },
+      range: EditorSelection.range(urlStart, urlStart + EMBED_URL.length),
+    };
+  });
+  view.dispatch(state.update(tr, { scrollIntoView: true, userEvent: 'input.format' }));
+  return true;
+}
+
 const TABLE = '| Column 1 | Column 2 | Column 3 |\n| --- | --- | --- |\n| Cell | Cell | Cell |\n| Cell | Cell | Cell |\n';
 
 export function insertTable(view: Target): boolean {

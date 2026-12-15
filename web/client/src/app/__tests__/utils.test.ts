@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { destinationFor, safeNext } from '../nav';
-import { generatePassword, initials, passwordStrength, slugify } from '../utils';
+import { formatBytes, generatePassword, initials, passwordStrength, slugify } from '../utils';
 
 describe('safeNext', () => {
   it('accepts same-origin paths only', () => {
@@ -51,6 +51,20 @@ describe('formatting helpers', () => {
     expect(initials('madonna')).toBe('MA');
     expect(initials('acme-admin')).toBe('AA');
     expect(initials('')).toBe('?');
+  });
+
+  it('formats byte sizes', () => {
+    expect(formatBytes(0)).toBe('0 B');
+    expect(formatBytes(1023)).toBe('1023 B');
+    expect(formatBytes(1024)).toBe('1 KB');
+    expect(formatBytes(1536)).toBe('1.5 KB');
+    expect(formatBytes(1024 * 1024)).toBe('1 MB');
+    expect(formatBytes(25 * 1024 * 1024)).toBe('25 MB');
+    expect(formatBytes(1024 ** 3)).toBe('1 GB');
+    expect(formatBytes(150 * 1024 ** 2)).toBe('150 MB');
+    expect(formatBytes(1024 ** 6)).toBe('1024 PB');
+    expect(formatBytes(-1)).toBe('–');
+    expect(formatBytes(Number.NaN)).toBe('–');
   });
 
   it('suggests slugs from company names', () => {

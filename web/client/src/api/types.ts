@@ -22,7 +22,35 @@ export interface Company {
   documentCount: number;
   /** the platform lets this company use the shared Cortexa AI model */
   sharedAiAllowed: boolean;
+  /** uploaded images / files in bytes, and the storage limit that applies to this company */
+  attachmentUsedBytes: number;
+  attachmentQuotaBytes: number;
+  /** false while the server default applies */
+  attachmentQuotaCustom: boolean;
   createdAt: string;
+}
+
+export type StorageKind = 'image' | 'file' | 'audio' | 'video';
+
+export interface StorageUsage {
+  usedBytes: number;
+  quotaBytes: number;
+  quotaCustom: boolean;
+  fileCount: number;
+  maxFileBytes: number;
+}
+
+export interface StoredFile {
+  id: string;
+  name: string;
+  mime: string;
+  kind: StorageKind;
+  size: number;
+  url: string;
+  createdAt: string;
+  createdByName: string | null;
+  /** documents that currently link to this file */
+  references: number;
 }
 
 export interface Folder { id: string; parentId: string | null; name: string; createdAt: string }

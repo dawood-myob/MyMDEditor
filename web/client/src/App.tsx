@@ -15,6 +15,7 @@ const WorkspacePage = lazy(() => import('./workspace/WorkspacePage'));
 const AdminAiPage = lazy(() => import('./pages/AdminAiPage'));
 const SharedAiPage = lazy(() => import('./pages/SharedAiPage'));
 const AdminApiPage = lazy(() => import('./pages/AdminApiPage'));
+const AdminStoragePage = lazy(() => import('./pages/AdminStoragePage'));
 const DevelopersPage = lazy(() => import('./site/DevelopersPage'));
 const AboutPage = lazy(() => import('./site/ContentPages').then((m) => ({ default: m.AboutPage })));
 const PrivacyPage = lazy(() => import('./site/ContentPages').then((m) => ({ default: m.PrivacyPage })));
@@ -78,6 +79,16 @@ export default function App() {
           <RequireAuth roles={['admin']}>
             <Suspense fallback={<Splash label="Loading API access…" />}>
               <AdminApiPage />
+            </Suspense>
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/admin/files"
+        element={
+          <RequireAuth roles={['admin']}>
+            <Suspense fallback={<Splash label="Loading files…" />}>
+              <AdminStoragePage />
             </Suspense>
           </RequireAuth>
         }

@@ -11,17 +11,24 @@ interface CompanyRow {
   slug: string;
   disabled: number;
   shared_llm_allowed: number;
+  attachment_quota_bytes: number | null;
+  attachment_used: number;
   created_at: string;
   user_count: number;
   document_count: number;
 }
 
-const COMPANY_SELECT = `SELECT c.id, c.name, c.slug, c.disabled, c.shared_llm_allowed, c.created_at,
+const COMPANY_SELECT = `SELECT c.id, c.name, c.slug, c.disabled, c.shared_llm_allowed, c.attachment_quota_bytes, c.created_at,
   (SELECT COUNT(*) FROM users u WHERE u.company_id = c.id) AS user_count,
-  (SELECT COUNT(*) FROM documents d WHERE d.company_id = c.id) AS document_count
+  (SELECT COUNT(*) FROM documents d WHERE d.company_id = c.id) AS document_count,
+  (SELECT COALESCE(SUM(a.size), 0) FROM attachments a WHERE a.company_id = c.id) AS attachment_used
   FROM companies c`;
 
-const toCompany = (r: CompanyRow): Company => ({
+const MB = 1024 * 1024;
+/** Upper bound for a per-company storage limit (100 TB) so the value always stays a safe integer. */
+export const MAX_ATTACHMENT_QUOTA_MB = 100 * 1024 * 1024;
+
+const toCompany = (r: CompanyRow, defaultQuota: number): Company => ({
   id: r.id,
   name: r.name,
   slug: r.slug,
@@ -29,6 +36,9 @@ const toCompany = (r: CompanyRow): Company => ({
   userCount: r.user_count,
   documentCount: r.document_count,
   sharedAiAllowed: r.shared_llm_allowed === 1,
+  attachmentUsedBytes: r.attachment_used,
+  attachmentQuotaBytes: r.attachment_quota_bytes ?? defaultQuota,
+  attachmentQuotaCustom: r.attachment_quota_bytes !== null,
   createdAt: r.created_at,
 });
 
@@ -45,12 +55,12 @@ export class CompanyService {
   constructor(private ctx: AppContext) {}
 
   list(): Company[] {
-    return this.ctx.db.all<CompanyRow>(`${COMPANY_SELECT} ORDER BY c.name COLLATE NOCASE`).map(toCompany);
+    return this.ctx.db.all<CompanyRow>(`${COMPANY_SELECT} ORDER BY c.name COLLATE NOCASE`).map((r) => toCompany(r, this.ctx.config.attachments.maxCompanyBytes));
   }
 
   find(id: string): Company | null {
     const r = this.ctx.db.get<CompanyRow>(`${COMPANY_SELECT} WHERE c.id = ?`, id);
-    return r ? toCompany(r) : null;
+    return r ? toCompany(r, this.ctx.config.attachments.maxCompanyBytes) : null;
   }
 
   require(id: string): Company {
@@ -122,11 +132,15 @@ export class CompanyService {
     return this.require(id);
   }
 
-  update(id: string, input: { name?: string; disabled?: boolean; sharedAiAllowed?: boolean }): Company {
+  update(id: string, input: { name?: string; disabled?: boolean; sharedAiAllowed?: boolean; attachmentQuotaMb?: number | null }): Company {
     const { db, sessions, disconnect } = this.ctx;
     this.require(id);
     if (input.name !== undefined) db.run('UPDATE companies SET name = ? WHERE id = ?', input.name.trim(), id);
     if (input.sharedAiAllowed !== undefined) db.run('UPDATE companies SET shared_llm_allowed = ? WHERE id = ?', input.sharedAiAllowed ? 1 : 0, id);
+    // null goes back to the server default; the limit may be set below current usage (uploads then stop until files are deleted)
+    if (input.attachmentQuotaMb !== undefined) {
+      db.run('UPDATE companies SET attachment_quota_bytes = ? WHERE id = ?', input.attachmentQuotaMb === null ? null : Math.round(input.attachmentQuotaMb * MB), id);
+    }
     if (input.disabled !== undefined) {
       db.run('UPDATE companies SET disabled = ? WHERE id = ?', input.disabled ? 1 : 0, id);
       if (input.disabled) {

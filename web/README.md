@@ -38,6 +38,9 @@ To change the contact link, edit `linkedIn` in `client/src/brand.ts`.
 | Versions | Automatic snapshots, manual labelled versions, line diff, restore. |
 | Real-time collaboration | Yjs CRDT over WebSockets (y-websocket protocol): no overwritten changes, live cursors, presence avatars, offline buffering. |
 | Diagrams | Draw ideas in a ` ```mermaid ` code block (or the toolbar's Diagram button). Rendered in the preview in the current theme; the source stays as text in the `.md` file. HTML / PDF / DOCX exports and the AI panel show the diagram source as a code block. |
+| Images and attachments | Paste a screenshot with Ctrl+V (or the toolbar's Paste image button), drag files into the editor, or use the Image / Attach file buttons. Files can be any type and are stored on the server (outside the `.md` file). Images show inline as `![name](/api/attachments/...)`; audio and video (MP3, WAV, OGG, FLAC, M4A, MP4, WebM) get a built-in player through `@[audio](...)` / `@[video](...)` blocks; every other file is a download link `[name](...)`. HTML / PDF / DOCX exports embed images (audio / video appear as links); ZIP exports do not bundle attachments. |
+| Shared files (admin) | Every company has its own file storage. Company administrators open **Files** in the admin area to see usage against the limit, search and sort every uploaded file, and delete files to free space (the list shows how many documents use each file). The storage limit is set per company by the platform administrator on the company's page (default `MAX_ATTACHMENT_STORAGE_MB`). When storage is full, uploads are refused until files are deleted or the limit is raised. Deleting a file leaves a broken image / link in documents that still use it. |
+| Embeds | `@[embed](https://...)` (or a pasted `<iframe src="..."></iframe>` snippet) on its own line shows a sandboxed frame in the preview. YouTube, Vimeo and Loom share links are converted automatically. Embeds are only allowed from an allow-list of hosts (see `EMBED_ALLOWED_HOSTS`); elsewhere the preview shows an "Open in a new tab" link. Raw HTML is still never rendered. |
 | Import / export | Import `.md` files, folders, or ZIPs. Export a document as MD / HTML / DOCX / PDF, a folder or the whole workspace as ZIP (hierarchy preserved). |
 | AI assistant | Optional AI co-author panel (OpenAI, Claude, Microsoft Copilot via Azure OpenAI). Chat to draft, edit, refine and summarise; edits are proposed as diffs and only applied when you click Apply. Configured per company by admins. |
 | API and MCP | Company admins create API clients (Client ID + secret, read / write / full access) under Admin, API access. Clients trade the secret for a short-lived token (30 minutes idle, 8 hours max) and use a versioned REST API, or connect AI agents to the built-in MCP server at `/mcp`. Company-scoped, audited, rate limited. See [Developers](#api-and-mcp). |
@@ -100,6 +103,9 @@ Set via `.env` / compose environment (full list with extra tunables in `docs/API
 | `SEED_DEMO` | `false` | create demo company `acme` |
 | `LOG_LEVEL` | `info` | log verbosity |
 | `MAX_UPLOAD_MB` | `50` | import size limit |
+| `MAX_ATTACHMENT_MB` | `25` | largest single file attachment |
+| `MAX_ATTACHMENT_STORAGE_MB` | `1024` | default attachment storage per company (override per company in the platform admin) |
+| `EMBED_ALLOWED_HOSTS` | - | extra hosts allowed in `@[embed](...)` frames, comma separated (`*.example.com` matches subdomains; `*` allows any https site). Added to the built-in list (YouTube, Vimeo, Loom, Google Docs / Drive / Maps, CodePen, Figma, Miro, diagrams.net, Power BI, Spotify, Office online) |
 | `ALLOWED_ORIGINS` | - | extra allowed WebSocket origins (when the Host header differs from the public URL) |
 | `CHROMIUM_PATH` | `/usr/bin/chromium` in image | PDF export |
 | `MDHUB_SECRET_KEY` | auto-generated | secret that encrypts stored AI API keys (see AI assistant) |
