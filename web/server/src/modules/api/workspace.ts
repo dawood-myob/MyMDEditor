@@ -3,6 +3,7 @@ import type { AppContext } from '../../context.js';
 import { errors } from '../../lib/errors.js';
 import { nameKey } from '../../lib/names.js';
 import { toDocMeta, DOC_META_COLS, type Actor, type DocumentFull, type DocumentMeta, type Folder, type SearchHit, type VersionFull, type VersionMeta } from '../../lib/models.js';
+import type { AttachmentService } from '../attachments/service.js';
 import type { DocumentService } from '../documents/service.js';
 import type { SearchService } from '../search/service.js';
 import type { TreeService } from '../tree/service.js';
@@ -13,6 +14,16 @@ export interface ApiDocument extends DocumentMeta {
   path: string;
   etag: string;
   content?: string;
+}
+
+export interface ApiAttachment {
+  id: string;
+  fileName: string;
+  contentType: string;
+  sizeBytes: number;
+  url: string;
+  /** ready to paste into a document: an image embed, or a link for any other type */
+  markdown: string;
 }
 
 export const etagOf = (content: string): string => crypto.createHash('sha256').update(content).digest('hex').slice(0, 32);
@@ -37,6 +48,7 @@ export class ApiWorkspace {
     private tree: TreeService,
     private docs: DocumentService,
     private search: SearchService,
+    private attachments: AttachmentService,
   ) {}
 
   private view(full: DocumentFull, withContent: boolean): ApiDocument {
@@ -100,6 +112,15 @@ export class ApiWorkspace {
     );
     if (!row) throw errors.notFound('Document not found');
     return row.id;
+  }
+
+  /** Stores a file exactly as the editor upload does. A `documentId` from another company is simply "not found". */
+  uploadAttachment(companyId: string, actor: Actor, input: { fileName: string; data: Buffer; documentId?: string | undefined }): ApiAttachment {
+    const documentId = input.documentId === undefined ? null : this.docs.requireRow(companyId, input.documentId).id;
+    const a = this.attachments.create(companyId, actor, input.fileName, input.data, documentId);
+    const url = `/api/attachments/${a.id}`;
+    const label = a.name.replace(/[[\]\\]/g, '') || 'file';
+    return { id: a.id, fileName: a.name, contentType: a.mime, sizeBytes: a.size, url, markdown: `${a.kind === 'image' ? '!' : ''}[${label}](${url})` };
   }
 
   getDocument(companyId: string, ref: { id?: string | undefined; path?: string | undefined }): ApiDocument {

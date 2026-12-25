@@ -299,6 +299,15 @@ ALTER TABLE ai_company_settings ADD COLUMN web_reading INTEGER NOT NULL DEFAULT 
 ALTER TABLE ai_company_settings ADD COLUMN default_search TEXT CHECK (default_search IS NULL OR default_search IN ('tavily','brave','serper','exa'));
 `,
   },
+  {
+    id: 10,
+    name: 'attachment_document',
+    sql: `
+-- The document an API client named when it uploaded the file. NULL for editor uploads and all earlier files
+ALTER TABLE attachments ADD COLUMN document_id TEXT REFERENCES documents(id) ON DELETE SET NULL;
+CREATE INDEX ix_attachments_document ON attachments (document_id);
+`,
+  },
 ];
 
 export function migrate(db: Db): number {

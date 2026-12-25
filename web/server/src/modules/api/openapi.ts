@@ -26,7 +26,8 @@ function op(summary: string, scope: string | null, extra: Obj): Obj {
   };
 }
 
-export function buildOpenApi(baseUrl: string, api: Config['api']): Obj {
+export function buildOpenApi(baseUrl: string, api: Config['api'], maxAttachmentBytes: number): Obj {
+  const maxMb = Number((maxAttachmentBytes / 1024 / 1024).toFixed(2));
   const doc = (withContent: boolean): Obj => ref(withContent ? 'Document' : 'DocumentMeta');
   return {
     openapi: '3.1.0',
@@ -39,7 +40,7 @@ export function buildOpenApi(baseUrl: string, api: Config['api']): Obj {
         `Each client is limited to ${api.rateLimitPerMin} requests per minute.`,
     },
     servers: [{ url: baseUrl }],
-    tags: [{ name: 'Auth' }, { name: 'Documents' }, { name: 'Folders' }, { name: 'Search' }, { name: 'Versions' }],
+    tags: [{ name: 'Auth' }, { name: 'Documents' }, { name: 'Folders' }, { name: 'Search' }, { name: 'Versions' }, { name: 'Attachments' }],
     components: {
       securitySchemes: {
         bearerAuth: { type: 'http', scheme: 'bearer', description: 'Access token from POST /api/v1/oauth/token' },
@@ -69,6 +70,26 @@ export function buildOpenApi(baseUrl: string, api: Config['api']): Obj {
         },
         Version: { type: 'object', properties: { id: { type: 'string' }, documentId: { type: 'string' }, createdAt: { type: 'string', format: 'date-time' }, authorName: { type: ['string', 'null'] }, label: { type: ['string', 'null'] }, kind: { type: 'string', enum: ['auto', 'manual', 'restore', 'import'] }, size: { type: 'integer' } } },
         SearchHit: { type: 'object', properties: { documentId: { type: 'string' }, name: { type: 'string' }, path: { type: 'string' }, snippet: { type: 'string' } } },
+        Attachment: {
+          type: 'object',
+          required: ['id', 'fileName', 'contentType', 'sizeBytes', 'url', 'markdown'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+            fileName: { type: 'string', example: 'owl.png' },
+            contentType: { type: 'string', example: 'image/png', description: 'Detected from the content of the file, not from its name' },
+            sizeBytes: { type: 'integer', example: 123456 },
+            url: { type: 'string', example: '/api/attachments/0b8f6a52-6c1e-4b7e-9d53-0f2f4f5c1a11', description: 'Opens for signed-in people of the same company; it is not public' },
+            markdown: { type: 'string', example: '![owl.png](/api/attachments/0b8f6a52-6c1e-4b7e-9d53-0f2f4f5c1a11)', description: 'Put this line into a document. An image embed for images, a link for every other type' },
+          },
+        },
+        AttachmentUpload: {
+          type: 'object',
+          required: ['file'],
+          properties: {
+            file: { type: 'string', format: 'binary', description: `The file, at most ${maxMb} MB` },
+            documentId: { type: 'string', format: 'uuid', description: 'Optional: the document the file belongs to. It is recorded with the file; the document text is not changed' },
+          },
+        },
         Token: {
           type: 'object',
           required: ['access_token', 'token_type', 'expires_in'],
@@ -177,6 +198,21 @@ export function buildOpenApi(baseUrl: string, api: Config['api']): Obj {
       },
       '/api/v1/documents/{id}/versions/{versionId}/restore': {
         post: op('Restore a version', 'docs:write', { tags: ['Versions'], parameters: [idParam, { name: 'versionId', in: 'path', required: true, schema: { type: 'string' } }], responses: { '200': ok('Restored', { type: 'object', properties: { document: doc(true) } }, etagHeader) } }),
+      },
+      '/api/v1/attachments': {
+        post: op('Upload an image or file to use in documents', 'docs:write', {
+          tags: ['Attachments'],
+          description:
+            `Requires scope \`docs:write\`. Put the returned \`markdown\` line into a document to show the picture. Same rules as an upload in the editor: at most ${maxMb} MB per file, within the storage limit of the company. ` +
+            'PNG, JPEG, GIF, WebP and AVIF are images; any other type, including SVG and HTML, is stored as a download.',
+          requestBody: { required: true, content: { 'multipart/form-data': { schema: ref('AttachmentUpload') } } },
+          responses: {
+            '201': ok('Stored', ref('Attachment')),
+            '400': err('Not multipart/form-data, no file, an empty file, more than one file, or an invalid documentId'),
+            '404': err('The document does not exist in this company'),
+            '413': err('The file is too large, or the company has used all of its attachment storage'),
+          },
+        }),
       },
     },
   };

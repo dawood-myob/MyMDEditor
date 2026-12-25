@@ -32,6 +32,7 @@ const sectionQuery = z.object({ heading: z.string().max(300).optional(), index: 
 const sectionBody = z.object({ heading: z.string().max(300).optional(), index: z.number().int().min(0).optional(), content: z.string() });
 const searchQuery = z.object({ q: z.string().max(200).default(''), limit: z.coerce.number().int().min(1).max(100).default(20) });
 const versionBody = z.object({ label: z.string().trim().max(120).optional().nullable() });
+const uploadFields = z.object({ documentId: zId.optional() });
 const vParams = z.object({ id: z.string().max(64), versionId: z.string().max(64) });
 const tokenBody = z.object({
   grant_type: z.string().optional(),
@@ -65,7 +66,7 @@ export function v1Routes(ctx: AppContext, clients: ApiClientService, limiter: Cl
       return { api, companyId: api.companyId, actor: actorFor(api) };
     };
 
-    app.get('/api/v1/openapi.json', async (req) => buildOpenApi(baseUrl(req, ctx.config), ctx.config.api));
+    app.get('/api/v1/openapi.json', async (req) => buildOpenApi(baseUrl(req, ctx.config), ctx.config.api, ctx.config.attachments.maxBytes));
 
     app.post('/api/v1/oauth/token', { config: { rateLimit: { max: ctx.config.loginMaxPerMin, timeWindow: '1 minute' } } }, async (req, reply) => {
       reply.header('pragma', 'no-cache');
@@ -248,6 +249,30 @@ export function v1Routes(ctx: AppContext, clients: ApiClientService, limiter: Cl
       const { id, versionId } = parse(vParams, req.params);
       const document = ws.restoreVersion(companyId, actor, id, versionId);
       return reply.header('etag', `"${document.etag}"`).send({ document });
+    });
+
+    app.post('/api/v1/attachments', async (req, reply) => {
+      const { companyId, actor } = authed(req, reply, 'docs:write');
+      if (!req.isMultipart()) throw errors.validation('Expected multipart/form-data with a "file" field', { field: 'file' });
+      let file: { name: string; data: Buffer } | null = null;
+      let documentId: string | undefined;
+      try {
+        for await (const part of req.parts({ limits: { fileSize: ctx.config.attachments.maxBytes, files: 1 } })) {
+          if (part.type === 'field') {
+            if (part.fieldname === 'documentId') documentId = parse(uploadFields, { documentId: part.value }).documentId;
+          } else {
+            const data = await part.toBuffer();
+            if (part.fieldname === 'file') file = { name: part.filename || 'file', data };
+          }
+        }
+      } catch (e) {
+        const code = (e as { code?: string }).code;
+        if (code === 'FST_FILES_LIMIT') throw errors.validation('Send one file per request', { field: 'file' });
+        if (code === 'FST_REQ_FILE_TOO_LARGE') throw errors.tooLarge(`Attachment exceeds ${Math.floor(ctx.config.attachments.maxBytes / 1024 / 1024)} MB limit`, { quota: 'attachment_size' });
+        throw e;
+      }
+      if (!file) throw errors.validation('No file was uploaded: send it in the "file" field', { field: 'file' });
+      return reply.code(201).send(ws.uploadAttachment(companyId, actor, { fileName: file.name, data: file.data, documentId }));
     });
 
     app.all('/api/v1/*', async (req, reply) => {

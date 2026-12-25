@@ -105,8 +105,8 @@ export async function createApp(config: Config): Promise<BuiltApp> {
   const ai = new AiService(ctx, new SecretBox(config.dataDir, config.ai.secretKey), docs);
   const apiClients = new ApiClientService(db, config);
   const apiLimiter = new ClientRateLimiter(config.api.rateLimitPerMin);
-  const apiWorkspace = new ApiWorkspace(ctx, tree, docs, search);
   const attachments = new AttachmentService(ctx);
+  const apiWorkspace = new ApiWorkspace(ctx, tree, docs, search, attachments);
 
   await app.register(fastifyCookie);
   await app.register(fastifyHelmet, {

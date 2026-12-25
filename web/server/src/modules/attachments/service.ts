@@ -159,7 +159,8 @@ export class AttachmentService {
     fs.rmSync(this.filePath(companyId, id), { force: true });
   }
 
-  create(companyId: string, actor: Actor, filename: string, data: Buffer): AttachmentDto {
+  /** `documentId`, when given, must already be known to belong to the company. */
+  create(companyId: string, actor: Actor, filename: string, data: Buffer, documentId: string | null = null): AttachmentDto {
     const { config, db } = this.ctx;
     if (data.length === 0) throw errors.validation('The file is empty');
     if (data.length > config.attachments.maxBytes) {
@@ -188,7 +189,7 @@ export class AttachmentService {
     fs.writeFileSync(file, data, { flag: 'wx' });
     try {
       db.run(
-        'INSERT INTO attachments (id, company_id, name, mime, kind, size, created_at, created_by, created_by_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO attachments (id, company_id, name, mime, kind, size, created_at, created_by, created_by_name, document_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         row.id,
         row.company_id,
         row.name,
@@ -198,6 +199,7 @@ export class AttachmentService {
         row.created_at,
         row.created_by,
         row.created_by_name,
+        documentId,
       );
     } catch (err) {
       fs.rmSync(file, { force: true });
