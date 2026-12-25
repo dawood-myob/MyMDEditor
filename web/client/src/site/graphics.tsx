@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { BrandGlyph } from '../app/Brand';
 import { BRAND } from '../brand';
 import { IconAi, IconBookOpen, IconDiagram, IconFileText, IconLayers, IconRobot, IconSupport, IconUsersGroup } from './icons';
 
@@ -55,11 +56,7 @@ export function HeroGraphic() {
 
       <g transform={`translate(${CORE.x} ${CORE.y})`}>
         <circle r="52" fill={`url(#${gradient})`} className="cx-core" />
-        <path d="M14 -22A27 27 0 1 0 14 22" fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" transform="translate(-2 0)" />
-        <circle cx="12" cy="-22" r="6" fill="#fff" />
-        <circle cx="12" cy="22" r="6" fill="#fff" />
-        <circle cx="-2" cy="0" r="6.5" fill="#fff" />
-        <path d="M12 -22 -2 0l14 22" fill="none" stroke="#fff" strokeOpacity="0.55" strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round" />
+        <g className="brand-live brand-live--slow" transform="scale(1.6)"><BrandGlyph /></g>
       </g>
 
       <g className="cx-pill" transform="translate(6 212)">

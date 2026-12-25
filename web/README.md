@@ -25,6 +25,8 @@ Signed-out visitors land on a public home page (`/`) with an overview and infogr
 
 To change the contact link, edit `linkedIn` in `client/src/brand.ts`.
 
+The logo is `BrandGlyph` in `client/src/app/Brand.tsx` (animated in `client/src/styles/motion.css`). `client/public` has the same drawing for browsers and phones: `favicon.svg`, `apple-touch-icon.png` (iPhone home screen, square and without transparency), the `icon-*.png` files and `site.webmanifest`. Change them together; if you rename the product, also change the name in `site.webmanifest` and `client/index.html`.
+
 ## Features
 
 | Area | Highlights |

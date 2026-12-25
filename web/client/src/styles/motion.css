@@ -63,6 +63,23 @@
 .cx-gradient-text { background-size: 200% 100%; animation: mo-shimmer 6s ease-in-out infinite alternate; }
 @keyframes mo-shimmer { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
 
+/* ---------- logo ---------- */
+.brand-ring { animation: brand-draw 0.9s var(--mo-ease) backwards; }
+.brand-spark { animation: brand-pop 0.5s 0.45s var(--mo-ease) backwards; }
+.brand-node { animation: brand-orbit 1.2s 0.15s var(--mo-ease) backwards; }
+/* the first animation is repeated in these lists so that it does not start again when the pointer leaves */
+.app-brand:hover .brand-spark, .ws-brand:hover .brand-spark { animation: brand-pop 0.5s 0.45s var(--mo-ease) backwards, brand-twinkle 1s var(--mo-ease); }
+.app-brand:hover .brand-node, .ws-brand:hover .brand-node { animation: brand-orbit 1.2s 0.15s var(--mo-ease) backwards, brand-spin 1s var(--mo-ease); }
+.brand-live { --brand-loop: 1.8s; }
+.brand-live--slow { --brand-loop: 9s; }
+.brand-live .brand-spark { animation: brand-pop 0.5s 0.45s var(--mo-ease) backwards, brand-twinkle var(--brand-loop) 1.35s ease-in-out infinite; }
+.brand-live .brand-node { animation: brand-orbit 1.2s 0.15s var(--mo-ease) backwards, brand-spin var(--brand-loop) 1.35s linear infinite; }
+@keyframes brand-draw { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
+@keyframes brand-pop { from { opacity: 0; transform: scale(0) rotate(-90deg); } }
+@keyframes brand-orbit { from { opacity: 0; transform: rotate(-360deg); } 30% { opacity: 1; } }
+@keyframes brand-spin { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }
+@keyframes brand-twinkle { 50% { transform: scale(1.22) rotate(45deg); } 100% { transform: rotate(90deg); } }
+
 /* ---------- loading ---------- */
 .app-splash { position: relative; }
 .app-splash__bar { position: fixed; top: 0; left: 0; right: 0; height: 3px; overflow: hidden; background: color-mix(in srgb, var(--accent) 14%, transparent); }
@@ -78,6 +95,7 @@
   .btn, .ws-iconbtn, .ws-menubtn, .ws-viewtab, .ws-mobile-tab, .ws-row, .input, .cx-feature, .cx-use, .cx-card { transition: none; }
   .btn:active:not(:disabled), .ws-iconbtn:active:not(:disabled), .ws-viewtab:active, .ws-mobile-tab:active, .btn-primary:hover:not(:disabled) { transform: none; }
   .btn-primary::after { display: none; }
+  .brand-ring, .brand-spark, .brand-node { animation: none !important; }
   .app-alert, .app-alert--danger, .app-auth-card, .cx-gradient-text, .app-splash__bar::after { animation: none; }
   .cx-feature:hover, .cx-use:hover, .cx-card:hover { transform: none !important; }
 }

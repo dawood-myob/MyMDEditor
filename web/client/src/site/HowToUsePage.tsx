@@ -39,6 +39,7 @@ const FILES = '![screenshot](/api/attachments/…)\n[price-list.xlsx](/api/attac
 
 const FAQ: Array<[string, ReactNode]> = [
   ['Do I have to sign in every time?', 'No. This browser remembers you for 7 days after your last visit, also when you close it, and asks again after 30 days at the latest. On a shared computer, sign out when you are done.'],
+  ['Can I put it on the home screen of my phone?', `Yes. On an iPhone, open ${BRAND.name} in Safari, tap Share and then Add to Home Screen. On Android, open the Chrome menu and choose Add to Home screen. If you see an old icon or only a letter, remove it and add it again. You may have to sign in once after opening it from there.`],
   ['I forgot my password.', 'Ask your company administrator to reset it. You will be given a temporary password and asked to choose a new one when you sign in.'],
   ['Why can I read a document but not edit it?', 'Your role is Viewer. Ask an administrator if you need Editor access.'],
   ['Two people edited the same paragraph. What happens?', 'Edits are merged automatically as you type, and everyone sees them live. If something goes wrong, restore an earlier version from the history.'],
