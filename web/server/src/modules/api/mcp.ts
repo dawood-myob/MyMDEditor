@@ -1,10 +1,12 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { AppContext } from '../../context.js';
-import { AppError } from '../../lib/errors.js';
-import { parse } from '../../lib/schema.js';
+import type { Config } from '../../config.js';
+import { AppError, errors } from '../../lib/errors.js';
+import { parse, zId } from '../../lib/schema.js';
 import { createBearerAuth } from './bearer.js';
 import type { ApiAuth, ApiClientService, ClientRateLimiter } from './clients.js';
+import { downloadFile } from './download.js';
 import { SCOPES, type Scope } from './scopes.js';
 import { actorFor, splitPath, type ApiWorkspace } from './workspace.js';
 import { baseUrl } from './base.js';
@@ -42,13 +44,26 @@ interface Tool {
   scope: Scope;
   readOnly: boolean;
   destructive?: boolean;
+  /** reaches addresses outside Cortexa */
+  openWorld?: boolean;
   schema: z.ZodObject<z.ZodRawShape>;
+  /** may return a promise */
   run(c: RunCtx, args: any): unknown | { texts: string[] };
 }
 
 const json = (v: unknown): string => JSON.stringify(v, null, 2);
 
-function buildTools(ws: ApiWorkspace): Tool[] {
+/** Strict decoding: Buffer.from() silently skips characters that are not base64 and would store a damaged file. */
+function decodeBase64(value: string): Buffer {
+  const text = value.replace(/\s+/g, '').replace(/={1,2}$/, '');
+  if (/[^A-Za-z0-9+/]/.test(text) || text.length % 4 === 1) {
+    throw errors.validation('dataBase64 is not valid base64. Send only the base64 text, without a "data:" prefix', { field: 'dataBase64' });
+  }
+  return Buffer.from(text, 'base64');
+}
+
+function buildTools(ws: ApiWorkspace, config: Pick<Config, 'attachments' | 'ai'>): Tool[] {
+  const { maxBytes } = config.attachments;
   const idOf = (c: RunCtx, a: { id?: string; path?: string }) => ws.resolveId(c.companyId, a);
   const meta = (d: { id: string; path: string; name: string; size: number; updatedAt: string; updatedByName: string | null; etag?: string }) => ({
     id: d.id,
@@ -218,7 +233,42 @@ function buildTools(ws: ApiWorkspace): Tool[] {
         return { deleted: id };
       },
     },
+    {
+      name: 'upload_attachment',
+      title: 'Upload an image or file',
+      description:
+        'Uploads an image or file so that a document can show it. Send exactly one of dataBase64 or url. ' +
+        'Uploading does not change any document: put the returned "markdown" line into a document with append_to_document or create_document, otherwise nobody will see the file. ' +
+        `At most ${Number((maxBytes / 1024 / 1024).toFixed(2))} MB. PNG, JPEG, GIF, WebP and AVIF are shown as pictures; every other type becomes a download link.`,
+      scope: 'docs:write',
+      readOnly: false,
+      openWorld: true,
+      schema: z.object({
+        fileName: z.string().trim().min(1).max(255).describe('File name with extension, such as "owl.png"'),
+        dataBase64: z.string().min(1).optional().describe('The bytes of the file as base64, without a "data:" prefix'),
+        url: z.string().min(1).max(2000).optional().describe('Public https address to download the file from'),
+        documentId: zId.optional().describe('Id of the document the file belongs to. It is recorded with the file; the document text is not changed'),
+      }),
+      run: async (c, a) => {
+        if ((a.dataBase64 === undefined) === (a.url === undefined)) throw errors.validation('Send exactly one of dataBase64 or url');
+        if (a.documentId !== undefined) ws.resolveId(c.companyId, { id: a.documentId });
+        const data = a.url === undefined ? decodeBase64(a.dataBase64) : await downloadFile(a.url, { maxBytes, allowPrivate: config.ai.webAllowPrivate });
+        return ws.uploadAttachment(c.companyId, c.actor, { fileName: a.fileName, data, documentId: a.documentId });
+      },
+    },
   ];
+}
+
+const inputSchema = (t: Tool): Record<string, unknown> => {
+  const schema = z.toJSONSchema(t.schema, { io: 'input' }) as Record<string, unknown>;
+  delete schema.$schema;
+  return schema;
+};
+
+/** Every tool with its scope and arguments, for the generated reference on the How to use page. */
+export function describeTools(config: Pick<Config, 'attachments' | 'ai'>) {
+  // the workspace is only used when a tool runs
+  return buildTools(null as unknown as ApiWorkspace, config).map((t) => ({ name: t.name, title: t.title, description: t.description, scope: t.scope, inputSchema: inputSchema(t) }));
 }
 
 interface RpcMessage {
@@ -233,26 +283,20 @@ const rpcResult = (id: RpcMessage['id'], result: unknown) => ({ jsonrpc: '2.0', 
 
 export function mcpRoutes(ctx: AppContext, clients: ApiClientService, limiter: ClientRateLimiter, ws: ApiWorkspace) {
   const bearer = createBearerAuth(clients, limiter, ctx.config.api.rateLimitPerMin);
-  const tools = buildTools(ws);
-  const toolJson = new Map(
-    tools.map((t) => {
-      const schema = z.toJSONSchema(t.schema, { io: 'input' }) as Record<string, unknown>;
-      delete schema.$schema;
-      return [t.name, schema] as const;
-    }),
-  );
+  const tools = buildTools(ws, ctx.config);
+  const toolJson = new Map(tools.map((t) => [t.name, inputSchema(t)] as const));
 
   const audit = (api: ApiAuth, action: string, target: string | null, status: number, ip: string) =>
     clients.audit({ companyId: api.companyId, clientPk: api.clientPk, clientName: api.clientName, channel: 'mcp', action, target, status, ip });
 
-  function callTool(api: ApiAuth, ip: string, name: string, rawArgs: unknown) {
+  async function callTool(api: ApiAuth, ip: string, name: string, rawArgs: unknown) {
     const tool = tools.find((t) => t.name === name);
     if (!tool) return { error: rpcError(null, -32602, `Unknown tool: ${String(name).slice(0, 60)}`) };
     const target = typeof (rawArgs as any)?.path === 'string' ? (rawArgs as any).path : typeof (rawArgs as any)?.id === 'string' ? (rawArgs as any).id : null;
     try {
       if (!api.scopes.has(tool.scope)) throw new AppError(403, 'insufficient_scope', `This client does not have the "${tool.scope}" scope`);
       const args = parse(tool.schema, rawArgs);
-      const out = tool.run({ api, companyId: api.companyId, actor: actorFor(api) }, args);
+      const out = await tool.run({ api, companyId: api.companyId, actor: actorFor(api) }, args);
       audit(api, `tool:${tool.name}`, target, 200, ip);
       const texts = out && typeof out === 'object' && 'texts' in out ? (out as { texts: string[] }).texts : [json(out)];
       return { result: { content: texts.map((text) => ({ type: 'text', text })) } };
@@ -266,7 +310,7 @@ export function mcpRoutes(ctx: AppContext, clients: ApiClientService, limiter: C
     }
   }
 
-  function handle(msg: RpcMessage, api: ApiAuth, ip: string): unknown | null {
+  async function handle(msg: RpcMessage, api: ApiAuth, ip: string): Promise<unknown> {
     const { method, id, params } = msg;
     const isNotification = id === undefined || id === null;
     if (typeof method !== 'string') return null; // a response from the client: nothing to do
@@ -292,11 +336,11 @@ export function mcpRoutes(ctx: AppContext, clients: ApiClientService, limiter: C
               title: t.title,
               description: t.description,
               inputSchema: toolJson.get(t.name),
-              annotations: { readOnlyHint: t.readOnly, destructiveHint: !!t.destructive, openWorldHint: false },
+              annotations: { readOnlyHint: t.readOnly, destructiveHint: !!t.destructive, openWorldHint: !!t.openWorld },
             })),
         });
       case 'tools/call': {
-        const r = callTool(api, ip, String(params?.name ?? ''), params?.arguments ?? {});
+        const r = await callTool(api, ip, String(params?.name ?? ''), params?.arguments ?? {});
         return 'error' in r && r.error ? { ...r.error, id } : rpcResult(id, (r as { result: unknown }).result);
       }
       case 'resources/list': {
@@ -350,8 +394,17 @@ export function mcpRoutes(ctx: AppContext, clients: ApiClientService, limiter: C
   return async (app: FastifyInstance): Promise<void> => {
     const meta = (req: FastifyRequest): string => `${baseUrl(req, ctx.config)}/.well-known/oauth-protected-resource`;
 
-    app.post('/mcp', async (req: FastifyRequest, reply: FastifyReply) => {
-      const api = bearer(req, reply, { resourceMetadataUrl: meta(req) });
+    // A file sent as base64 is a third larger than the file, which does not fit the usual body limit.
+    // Bodies above that usual limit are only read for a caller with a valid token.
+    const usualLimit = app.initialConfig.bodyLimit ?? 1024 * 1024;
+    const bodyLimit = Math.ceil(ctx.config.attachments.maxBytes / 3) * 4 + usualLimit;
+    const onRequest = async (req: FastifyRequest, reply: FastifyReply): Promise<void> => {
+      const length = Number(req.headers['content-length'] ?? Number.NaN);
+      if (!(length <= usualLimit)) bearer(req, reply, { resourceMetadataUrl: meta(req) });
+    };
+
+    app.post('/mcp', { bodyLimit, onRequest }, async (req: FastifyRequest, reply: FastifyReply) => {
+      const api = req.api ?? bearer(req, reply, { resourceMetadataUrl: meta(req) });
       const body = req.body as unknown;
       const batch = Array.isArray(body);
       const messages = (batch ? body : [body]) as RpcMessage[];
@@ -361,7 +414,7 @@ export function mcpRoutes(ctx: AppContext, clients: ApiClientService, limiter: C
       const out: unknown[] = [];
       for (const m of messages) {
         try {
-          const r = handle(m, api, req.ip);
+          const r = await handle(m, api, req.ip);
           if (r !== null) out.push(r);
         } catch (e) {
           req.log.error({ err: e }, 'mcp handler error');
