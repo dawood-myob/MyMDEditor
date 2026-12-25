@@ -148,6 +148,8 @@ The per-company storage limit is set by a platform admin with `PATCH /api/platfo
 
 Reference an upload from markdown with `![alt](url)` or `[name](url)` using the returned `url`; audio and video use their own block syntax, `@[audio](url "name")` and `@[video](url "name")`, on a line of their own (only this app's attachment URLs are accepted). Files live in `<DATA_DIR>/companies/<companyId>/attachments/<id>` (outside the mirrored `workspace/` folder, so they are never touched by reconcile and are included in backups). Uploads are held in memory while they are processed, so keep `MAX_ATTACHMENT_MB` modest.
 
+API clients upload to the same storage with `POST /api/v1/attachments` or the MCP tool `upload_attachment` (see [Public API v1](#public-api-v1-and-mcp-server-additive-extension)). This session route is unchanged and still needs the session cookie and the CSRF header.
+
 Embedded frames use `@[embed](https://...)` in markdown. The server only allows frames from the hosts in the Content-Security-Policy `frame-src`: a built-in list plus the `EMBED_ALLOWED_HOSTS` variable.
 
 ## Import / export
@@ -298,11 +300,13 @@ Closing the connection (client abort) cancels the upstream request.
 ```
 Content inside the tag is raw markdown (no extra code fence around it). While streaming the closing tag may not have arrived yet (the client must tolerate an unterminated block and show it as "drafting...").
 
-New env vars: `MDHUB_SECRET_KEY` (optional; any string, used to derive the key that encrypts provider API keys; if unset a random key is generated once into `DATA_DIR/.mdhub-secret` with mode 0600 - back it up together with the database or keys must be re-entered), `AI_RATE_LIMIT_PER_MIN` (20), `AI_MAX_OUTPUT_TOKENS` (16384), `AI_TIMEOUT_SECONDS` (300), `AI_FIRST_TOKEN_TIMEOUT_SECONDS` (180), `AI_IDLE_TIMEOUT_SECONDS` (90), `AI_ALLOW_PRIVATE_ENDPOINTS` (false: custom endpoints must be public https hosts; set true to allow http / private addresses such as a local Ollama or LM Studio), `AI_SEARCH_BASE_URL` (unset: web-search calls go to each service's own public API; set to route all of them through a proxy), `AI_WEB_ALLOW_PRIVATE` (false; **tests only**: lets the page reader open local addresses. Never set it in production, it disables the SSRF protection of link reading).
+New env vars: `MDHUB_SECRET_KEY` (optional; any string, used to derive the key that encrypts provider API keys; if unset a random key is generated once into `DATA_DIR/.mdhub-secret` with mode 0600 - back it up together with the database or keys must be re-entered), `AI_RATE_LIMIT_PER_MIN` (20), `AI_MAX_OUTPUT_TOKENS` (16384), `AI_TIMEOUT_SECONDS` (300), `AI_FIRST_TOKEN_TIMEOUT_SECONDS` (180), `AI_IDLE_TIMEOUT_SECONDS` (90), `AI_ALLOW_PRIVATE_ENDPOINTS` (false: custom endpoints must be public https hosts; set true to allow http / private addresses such as a local Ollama or LM Studio), `AI_SEARCH_BASE_URL` (unset: web-search calls go to each service's own public API; set to route all of them through a proxy), `AI_WEB_ALLOW_PRIVATE` (false; **tests only**: lets the page reader and the `url` option of `upload_attachment` open local addresses. Never set it in production, it disables the SSRF protection of link reading and downloads).
 
 ## Public API v1 and MCP server (additive extension)
 
 A second, machine-oriented entry point for integrations and AI agents. It is **company-scoped only**: a client belongs to one company and can never see another. It shares the services (validation, quotas, versions, search, live editors) with the browser API but uses its own credentials. The machine-readable contract is served at `GET /api/v1/openapi.json`.
+
+The page `/how-to-use#api` lists every endpoint and tool with an example. That list is generated from the OpenAPI description and the MCP tools: after changing either, add an example in `server/src/modules/api/reference.ts` and run `npm run docs:api` in `web/server`. A server test fails when the generated file is out of date.
 
 ### Clients and tokens
 
@@ -332,7 +336,7 @@ A second, machine-oriented entry point for integrations and AI agents. It is **c
 |---|---|---|
 | `GET /api/v1/me` | any | client, company, scopes, token expiry |
 | `GET /api/v1/tree`, `GET /api/v1/search?q=&limit=` | read | |
-| `GET/POST /api/v1/folders`, `PATCH/DELETE /api/v1/folders/:id` | read / write / delete | folders may be created by `path` |
+| `POST /api/v1/folders`, `PATCH/DELETE /api/v1/folders/:id` | write / delete | folders may be created by `path` |
 | `GET /api/v1/documents?folderId=&limit=&offset=`, `GET /api/v1/documents/by-path?path=` | read | |
 | `POST /api/v1/documents` | write | `{ path \| (name, folderId), content?, createFolders? }` |
 | `GET /api/v1/documents/:id` | read | returns content and an `ETag` header |
@@ -341,7 +345,19 @@ A second, machine-oriented entry point for integrations and AI agents. It is **c
 | `POST /api/v1/documents/:id/append` | write | `{ content, heading?, index? }` |
 | `GET /api/v1/documents/:id/outline`, `GET/PUT /api/v1/documents/:id/section` | read / write | select a section by `heading` or `index`; `PUT` replaces the body under the heading, and a leading repeat of that same heading (as `GET` returns it) is ignored |
 | `GET/POST /api/v1/documents/:id/versions`, `GET …/:versionId`, `POST …/:versionId/restore` | read / write | |
+| `POST /api/v1/attachments` | write | `multipart/form-data` with `file` and optional `documentId`; see below |
 | `DELETE /api/v1/documents/:id` | delete | |
+
+**Uploading an image or file.** `POST /api/v1/attachments` stores the file exactly as the editor upload does (same storage, type detection, name cleaning, `MAX_ATTACHMENT_MB` and company storage limit) and answers `201`:
+
+```json
+{ "id": "…", "fileName": "owl.png", "contentType": "image/png", "sizeBytes": 123456, "url": "/api/attachments/<id>", "markdown": "![owl.png](/api/attachments/<id>)" }
+```
+
+* Put the `markdown` line into a document to show the picture. It is an image embed for PNG / JPEG / GIF / WebP / AVIF and a link for every other type (SVG and HTML are only ever downloads). For audio and video write `@[audio](url)` or `@[video](url)` on a line of its own to get a player.
+* `documentId` must be a document of the client's company (`404` otherwise). It is recorded with the file (`attachments.document_id`, migration 10, set to `NULL` when the document is deleted) and does not change the document text.
+* `400 validation`: not multipart, no `file` part, an empty file, more than one file or a malformed `documentId`. `413 payload_too_large`: over the file size or the company storage limit (`details.quota` is `attachment_size` or `attachment_storage`).
+* The file is read back by signed-in people at `GET /api/attachments/:id`. It is not public, and an API token cannot read it.
 
 Errors use the standard `{ error: { code, message, details? } }` envelope. A missing, expired or revoked token gives `401 invalid_token` with a `WWW-Authenticate: Bearer` challenge; a missing scope gives `403 insufficient_scope`. Each client is limited to `API_RATE_LIMIT_PER_MIN` (600) requests per fixed 60-second window: `429` with `Retry-After`, and `x-ratelimit-limit` / `x-ratelimit-remaining` headers on authenticated responses.
 
@@ -349,7 +365,8 @@ Errors use the standard `{ error: { code, message, details? } }` envelope. A mis
 
 `POST /mcp` (Streamable HTTP, stateless JSON-RPC 2.0, batches up to 50, notifications return `202`; `GET`/`DELETE` return `405`). Authenticate with the same Bearer token. Supported protocol versions: `2025-06-18`, `2025-03-26`, `2024-11-05`. Server name `cortexa`; its `instructions` tell agents to treat document text as untrusted data.
 
-* **Tools** (each requires its scope; failures come back as `isError` results): `search_documents`, `list_documents`, `list_folders`, `read_document`, `get_outline`, `read_section`, `list_versions` (read); `create_document`, `append_to_document`, `replace_section`, `update_document`, `create_folder`, `move_document` (write); `delete_document` (delete).
+* **Tools** (each requires its scope; failures come back as `isError` results): `search_documents`, `list_documents`, `list_folders`, `read_document`, `get_outline`, `read_section`, `list_versions` (read); `create_document`, `append_to_document`, `replace_section`, `update_document`, `create_folder`, `move_document`, `upload_attachment` (write); `delete_document` (delete).
+* **`upload_attachment`** takes `fileName`, exactly one of `dataBase64` or `url`, and an optional `documentId`, and returns the same fields as `POST /api/v1/attachments`. A `url` must be a public `https` address on a standard port: private, loopback and link-local addresses are refused, also after DNS resolution and on each of at most 3 redirects. The download stops at `MAX_ATTACHMENT_MB` or after 20 seconds. Because base64 is a third larger than the file, `/mcp` accepts bodies up to `MAX_ATTACHMENT_MB` × 4/3 plus the usual limit; bodies above the usual limit are only read when the token is valid.
 * **Resources**: documents as `cortexa://doc/{id}`. **Prompts**: two ready-made prompts for answering from, and summarising, the knowledge base.
 * **Discovery**: `GET /.well-known/oauth-protected-resource` (also `…/mcp`) and `GET /.well-known/oauth-authorization-server` describe the resource and token endpoint. A `401` includes `resource_metadata` in `WWW-Authenticate`.
 * Client configuration example: `{ "mcpServers": { "cortexa": { "url": "https://<host>/mcp", "headers": { "Authorization": "Bearer <access token>" } } } }`. For clients that only speak stdio, bridge with `npx mcp-remote https://<host>/mcp --header "Authorization: Bearer <token>"`.

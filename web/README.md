@@ -43,7 +43,7 @@ To change the contact link, edit `linkedIn` in `client/src/brand.ts`.
 | Embeds | `@[embed](https://...)` (or a pasted `<iframe src="..."></iframe>` snippet) on its own line shows a sandboxed frame in the preview. YouTube, Vimeo and Loom share links are converted automatically. Embeds are only allowed from an allow-list of hosts (see `EMBED_ALLOWED_HOSTS`); elsewhere the preview shows an "Open in a new tab" link. Raw HTML is still never rendered. |
 | Import / export | Import `.md` files, folders, or ZIPs. Export a document as MD / HTML / DOCX / PDF, a folder or the whole workspace as ZIP (hierarchy preserved). |
 | AI assistant | Optional AI co-author panel (OpenAI, Claude, Microsoft Copilot via Azure OpenAI). Chat to draft, edit, refine and summarise; edits are proposed as diffs and only applied when you click Apply. Configured per company by admins. |
-| API and MCP | Company admins create API clients (Client ID + secret, read / write / full access) under Admin, API access. Clients trade the secret for a short-lived token (30 minutes idle, 8 hours max) and use a versioned REST API, or connect AI agents to the built-in MCP server at `/mcp`. Company-scoped, audited, rate limited. See [Developers](#api-and-mcp). |
+| API and MCP | Company admins create API clients (Client ID + secret, read / write / full access) under Admin, API access. Clients trade the secret for a short-lived token (30 minutes idle, 8 hours max) and use a versioned REST API, or connect AI agents to the built-in MCP server at `/mcp`. Both can upload images and files. Company-scoped, audited, rate limited. See [Developers](#api-and-mcp). |
 
 ## Architecture
 
@@ -140,7 +140,9 @@ Build on Cortexa, or let AI agents use your organisation's knowledge. Everything
 3. Call the API with `Authorization: Bearer <access_token>`, for example `GET /api/v1/search?q=onboarding`. Replacing a document needs `If-Match` with its `ETag`.
 4. AI agents connect to `http://localhost:8080/mcp` (Streamable HTTP, same Bearer token) and get tools to search, read, create and update documents.
 
-Writes go straight in and are attributed to the client in the document history; every call is listed under Recent activity. The public guide is at `/developers`; the full contract (endpoints, errors, MCP tools) is in [`docs/API.md`](docs/API.md) and `/api/v1/openapi.json`.
+To show a picture in a document, upload it with `POST /api/v1/attachments` (`-F "file=@owl.png"`) or the MCP tool `upload_attachment`, then put the returned `markdown` line into the document. Same size limit and file checks as the editor.
+
+Writes go straight in and are attributed to the client in the document history; every call is listed under Recent activity. The public guide is at `/developers`, every endpoint and tool with an example at `/how-to-use#api`; the full contract (endpoints, errors, MCP tools) is in [`docs/API.md`](docs/API.md) and `/api/v1/openapi.json`.
 
 ## AI assistant
 
@@ -328,6 +330,8 @@ cd web\client;  npm install; npm run dev                              # http://l
 
 Tests: `npm test` in `web\server` (API, tenant isolation, import/export, realtime convergence)
 and in `web\client` (pure modules and components). `npm run typecheck` in both.
+
+After changing a `/api/v1` route or an MCP tool, run `npm run docs:api` in `web\server` to refresh the reference shown on `/how-to-use` (a test fails until you do).
 
 ## Desktop app
 
