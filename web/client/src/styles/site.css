@@ -229,6 +229,10 @@ html[data-theme='light'] .t-k { color: #0b6f66; }
 .site-faq details { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 0 16px; }
 .site-faq summary { cursor: pointer; padding: 14px 0; font-weight: 600; }
 .site-faq details[open] summary { color: var(--accent); }
+.site-ref summary span { font-weight: 400; color: var(--muted); }
+.site-ref details ul { margin: 0 0 14px; }
+.site-prose h3 { margin: 28px 0 8px; }
+.site-prose h4 { margin: 20px 0 8px; }
 .site-faq details p { margin: 0 0 14px; color: var(--muted); }
 
 /* ---------------------------------------------------------------------------------------- Request access */

@@ -90,6 +90,13 @@ describe('embeds in markdown', () => {
   it('renders uploaded images inline', () => {
     expect(renderMarkdown('![Screenshot](/api/attachments/abc/shot.png)')).toContain('<img src="/api/attachments/abc/shot.png"');
   });
+
+  it('shows the markdown line that the API and MCP uploads return', () => {
+    const url = '/api/attachments/0b8f6a52-6c1e-4b7e-9d53-0f2f4f5c1a11';
+    expect(renderMarkdown(`# Owl\n\n![owl.png](${url})\n`)).toContain(`<img src="${url}" alt="owl.png"`);
+    expect(renderMarkdown(`[notes.pdf](${url})`)).toContain(`href="${url}"`);
+    expect(renderMarkdown(`@[audio](${url})`)).toContain(`data-embed-kind="audio" data-embed-src="${url}"`);
+  });
 });
 
 describe('enhanceEmbeds / patchContent', () => {

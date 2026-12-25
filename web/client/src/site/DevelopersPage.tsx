@@ -29,6 +29,7 @@ const ENDPOINTS: Array<[string, string, string]> = [
   ['GET', '/api/v1/documents/{id}/outline', 'List the headings'],
   ['GET / PUT', '/api/v1/documents/{id}/section', 'Read or replace one section'],
   ['GET / POST', '/api/v1/documents/{id}/versions', 'List or save versions, restore an old one'],
+  ['POST', '/api/v1/attachments', 'Upload an image or file and get the Markdown line that shows it'],
   ['DELETE', '/api/v1/documents/{id}', 'Delete a document'],
 ];
 
@@ -39,6 +40,7 @@ const TOOLS: Array<[string, string]> = [
   ['list_versions', 'See a document’s history'],
   ['create_document / create_folder', 'Add new knowledge'],
   ['append_to_document / replace_section / update_document', 'Update existing knowledge'],
+  ['upload_attachment', 'Upload an image or file to show in a document'],
   ['move_document / delete_document', 'Reorganise (needs the matching access)'],
 ];
 
@@ -101,6 +103,7 @@ export default function DevelopersPage() {
         </Section>
 
         <Section id="scopes" title="Access levels">
+          <p>The <Link to="/how-to-use#api">full reference</Link> lists every endpoint and tool with an example.</p>
           <ul>
             <li><code>docs:read</code> search and read documents, outlines and versions.</li>
             <li><code>docs:write</code> create documents and folders, edit, rename and move. Includes read.</li>

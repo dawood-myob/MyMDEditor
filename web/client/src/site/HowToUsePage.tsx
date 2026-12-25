@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { BRAND } from '../brand';
+import { ApiReference } from './ApiReference';
 import { IconArrowRight } from './icons';
 import { DocLayout, Section, type TocItem } from './ContentPages';
 import { PageHero, SiteLayout } from './SiteLayout';
@@ -10,12 +11,13 @@ const TOC: TocItem[] = [
   { id: 'dashboard', label: 'Your dashboard' },
   { id: 'workspace', label: 'The workspace' },
   { id: 'writing', label: 'Writing in Markdown' },
+  { id: 'files', label: 'Images, files and embeds' },
   { id: 'diagrams', label: 'Drawing ideas with diagrams' },
   { id: 'collab', label: 'Working together' },
   { id: 'ai', label: 'The AI assistant' },
   { id: 'versions', label: 'Versions, import and export' },
   { id: 'roles', label: 'Roles and administration' },
-  { id: 'api', label: 'Connecting tools and AI agents' },
+  { id: 'api', label: 'API and MCP for agents and integrations' },
   { id: 'companies', label: 'More than one company' },
   { id: 'structure', label: 'Structuring your memory' },
   { id: 'shortcuts', label: 'Keyboard shortcuts' },
@@ -33,7 +35,10 @@ const SHORTCUTS: Array<[string, string]> = [
 
 const DIAGRAM = '```mermaid\nflowchart LR\n  Idea --> Draft --> Review --> Published\n```';
 
+const FILES = '![screenshot](/api/attachments/…)\n[price-list.xlsx](/api/attachments/…)\n\n@[video](/api/attachments/…)\n\n@[embed](https://www.youtube.com/watch?v=…)';
+
 const FAQ: Array<[string, ReactNode]> = [
+  ['Do I have to sign in every time?', 'No. This browser remembers you for 7 days after your last visit, also when you close it, and asks again after 30 days at the latest. On a shared computer, sign out when you are done.'],
   ['I forgot my password.', 'Ask your company administrator to reset it. You will be given a temporary password and asked to choose a new one when you sign in.'],
   ['Why can I read a document but not edit it?', 'Your role is Viewer. Ask an administrator if you need Editor access.'],
   ['Two people edited the same paragraph. What happens?', 'Edits are merged automatically as you type, and everyone sees them live. If something goes wrong, restore an earlier version from the history.'],
@@ -91,6 +96,21 @@ export default function HowToUsePage() {
           <p>Link to another document with Ctrl+K, and find text with Ctrl+F.</p>
         </Section>
 
+        <Section id="files" title="Images, files and embeds">
+          <p>You need Editor access to add files. Each one is stored with your company and shown in the preview.</p>
+          <ul>
+            <li><strong>Paste a screenshot:</strong> copy a picture and press Ctrl+V in the editor, or use <strong>Paste image from clipboard</strong> in the toolbar. If the clipboard also holds text, for example after copying cells from a spreadsheet, the text is pasted instead.</li>
+            <li><strong>Drag and drop:</strong> drop one or more files on the editor.</li>
+            <li><strong>Insert image from file</strong> and <strong>Attach file</strong> in the toolbar open a file picker.</li>
+            <li><strong>Pictures</strong> are PNG, JPEG, GIF, WebP or AVIF. <strong>Audio and video</strong> files get a player. Every other type becomes a download link.</li>
+            <li><strong>Size:</strong> up to 25 MB per file, unless your administrator changed it. Administrators see and delete stored files under Admin → Files.</li>
+            <li><strong>Embed a web page or video</strong> in the toolbar takes a link, or the <code>&lt;iframe&gt;</code> code a site gives you. YouTube, Vimeo and Loom share links work as they are. Only https sites on your server’s list are shown; an administrator of the server can add more.</li>
+          </ul>
+          <p>This is what the editor writes for you. Players and embeds go on a line of their own:</p>
+          <pre tabIndex={0}><code>{FILES}</code></pre>
+          <p>HTML, PDF and Word exports include the pictures. A ZIP export contains only the Markdown files.</p>
+        </Section>
+
         <Section id="diagrams" title="Drawing ideas with diagrams">
           <p>
             Turn ideas into pictures with a <code>mermaid</code> code block. The diagram is drawn in the preview and stays as editable text
@@ -133,12 +153,13 @@ export default function HowToUsePage() {
           </ul>
         </Section>
 
-        <Section id="api" title="Connecting tools and AI agents">
+        <Section id="api" title="API and MCP for agents and integrations">
           <p>
             Administrators can create an <strong>API client</strong> under Admin, API access. It gives a script, an integration or an AI agent its own
             Client ID and secret, with read, write or full access to your company’s documents and nothing else. Agents can also connect through the built-in
-            MCP server. See the <Link to="/developers">developer guide</Link>.
+            MCP server. This is the full reference; for safe writing, errors and agent configuration see the <Link to="/developers">developer guide</Link>.
           </p>
+          <ApiReference />
         </Section>
 
         <Section id="companies" title="More than one company">

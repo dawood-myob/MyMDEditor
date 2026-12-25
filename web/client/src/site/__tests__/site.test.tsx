@@ -1,8 +1,9 @@
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../../App';
 import { BRAND } from '../../brand';
 import { apiError, installFetch, makeCompany, makeUser, renderWithProviders } from '../../app/test-utils';
+import reference from '../api-reference.json';
 import { REQUEST_TEMPLATE } from '../RequestAccessPage';
 
 vi.mock('../../workspace/WorkspacePage', () => ({ default: () => <div>Workspace stub</div> }));
@@ -154,6 +155,43 @@ describe('public pages', () => {
     for (const a of links) {
       expect(document.getElementById(a.getAttribute('href')!.slice(1))).not.toBeNull();
     }
+  });
+
+  it('how-to-use lists every REST endpoint and MCP tool with an example', async () => {
+    installFetch(signedOut());
+    renderWithProviders(<App />, { route: '/how-to-use' });
+    const section = (await screen.findByRole('heading', { level: 2, name: 'API and MCP for agents and integrations' })).closest('section')!;
+    expect(reference.rest.map((g) => g.tag)).toEqual(['Auth', 'Documents', 'Folders', 'Search', 'Versions', 'Attachments']);
+    for (const g of reference.rest) {
+      const group = within(section).getByRole('group', { name: `${g.tag} endpoints` });
+      expect(g.endpoints.length).toBeGreaterThan(0);
+      for (const e of g.endpoints) {
+        const entry = within(group).getByText(`${e.method} ${e.path}`).closest('details')!;
+        expect(entry).toHaveTextContent(e.summary);
+        expect(entry.querySelector('pre')!.textContent).toContain(`"${window.location.origin}/api/v1/`);
+      }
+    }
+    expect(reference.tools).toHaveLength(15);
+    const tools = within(section).getByRole('group', { name: 'MCP tools' });
+    for (const t of reference.tools) {
+      const entry = within(tools).getByText(t.name, { selector: 'summary code' }).closest('details')!;
+      expect(entry.querySelector('pre')!.textContent).toBe(`${t.name} ${t.example}`);
+      for (const a of t.args) expect(within(entry).getByText(a.name, { selector: 'li code' })).toBeInTheDocument();
+    }
+    expect(section.textContent).not.toContain('{base}');
+    expect(section).toHaveTextContent('30 minutes without use');
+    expect(section).toHaveTextContent('8 hours');
+    expect(section).toHaveTextContent('600 requests per minute');
+    expect(section).toHaveTextContent('up to 25 MB per file');
+    expect(within(section).getByRole('link', { name: '/api/v1/openapi.json' })).toHaveAttribute('href', '/api/v1/openapi.json');
+    expect(section).toHaveTextContent(`${window.location.origin}/mcp`);
+  });
+
+  it('how-to-use explains pasting, attaching and embedding in the editor', async () => {
+    installFetch(signedOut());
+    renderWithProviders(<App />, { route: '/how-to-use' });
+    const section = (await screen.findByRole('heading', { level: 2, name: 'Images, files and embeds' })).closest('section')!;
+    for (const text of ['Ctrl+V', 'Paste image from clipboard', 'Drag and drop', 'Attach file', 'Embed a web page or video', '25 MB']) expect(section).toHaveTextContent(text);
   });
 
   it('developer guide documents the token flow and the MCP address, and is reachable from the nav', async () => {

@@ -1,0 +1,593 @@
+{
+  "limits": {
+    "tokenIdleMinutes": 30,
+    "tokenMaxHours": 8,
+    "rateLimitPerMin": 600,
+    "maxAttachmentMb": 25
+  },
+  "rest": [
+    {
+      "tag": "Auth",
+      "endpoints": [
+        {
+          "method": "POST",
+          "path": "/api/v1/oauth/token",
+          "summary": "Exchange client credentials for an access token",
+          "scope": null,
+          "curl": "curl -X POST \"{base}/api/v1/oauth/token\" \\\n  -d \"grant_type=client_credentials\" \\\n  -d \"client_id=$CLIENT_ID\" \\\n  -d \"client_secret=$CLIENT_SECRET\""
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/oauth/revoke",
+          "summary": "Revoke the current access token",
+          "scope": null,
+          "curl": "curl -X POST \"{base}/api/v1/oauth/revoke\" \\\n  -H \"Authorization: Bearer $TOKEN\""
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/me",
+          "summary": "Describe the calling client, its company and token",
+          "scope": null,
+          "curl": "curl \"{base}/api/v1/me\" \\\n  -H \"Authorization: Bearer $TOKEN\""
+        }
+      ]
+    },
+    {
+      "tag": "Documents",
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/api/v1/documents",
+          "summary": "List documents",
+          "scope": "docs:read",
+          "curl": "curl \"{base}/api/v1/documents?limit=20\" \\\n  -H \"Authorization: Bearer $TOKEN\""
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/documents",
+          "summary": "Create a document",
+          "scope": "docs:write",
+          "curl": "curl -X POST \"{base}/api/v1/documents\" \\\n  -H \"Authorization: Bearer $TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"path\":\"Handbook/Refunds\",\"content\":\"# Refunds\"}'"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/documents/by-path",
+          "summary": "Read a document by path",
+          "scope": "docs:read",
+          "curl": "curl \"{base}/api/v1/documents/by-path?path=Handbook/Onboarding\" \\\n  -H \"Authorization: Bearer $TOKEN\""
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/documents/{id}",
+          "summary": "Read a document",
+          "scope": "docs:read",
+          "curl": "curl \"{base}/api/v1/documents/$DOC_ID\" \\\n  -H \"Authorization: Bearer $TOKEN\""
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/v1/documents/{id}",
+          "summary": "Rename or move a document",
+          "scope": "docs:write",
+          "curl": "curl -X PATCH \"{base}/api/v1/documents/$DOC_ID\" \\\n  -H \"Authorization: Bearer $TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"name\":\"New starters\"}'"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/v1/documents/{id}",
+          "summary": "Delete a document",
+          "scope": "docs:delete",
+          "curl": "curl -X DELETE \"{base}/api/v1/documents/$DOC_ID\" \\\n  -H \"Authorization: Bearer $TOKEN\""
+        },
+        {
+          "method": "PUT",
+          "path": "/api/v1/documents/{id}/content",
+          "summary": "Replace the whole content",
+          "scope": "docs:write",
+          "curl": "curl -X PUT \"{base}/api/v1/documents/$DOC_ID/content\" \\\n  -H \"Authorization: Bearer $TOKEN\" \\\n  -H \"If-Match: \\\"$ETAG\\\"\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"content\":\"# New text\"}'"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/documents/{id}/append",
+          "summary": "Append text to the document or to one section",
+          "scope": "docs:write",
+          "curl": "curl -X POST \"{base}/api/v1/documents/$DOC_ID/append\" \\\n  -H \"Authorization: Bearer $TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"heading\":\"Day one\",\"content\":\"- Meet the team\"}'"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/documents/{id}/outline",
+          "summary": "Headings of a document",
+          "scope": "docs:read",
+          "curl": "curl \"{base}/api/v1/documents/$DOC_ID/outline\" \\\n  -H \"Authorization: Bearer $TOKEN\""
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/documents/{id}/section",
+          "summary": "Read one section",
+          "scope": "docs:read",
+          "curl": "curl \"{base}/api/v1/documents/$DOC_ID/section?heading=Day%20one\" \\\n  -H \"Authorization: Bearer $TOKEN\""
+        },
+        {
+          "method": "PUT",
+          "path": "/api/v1/documents/{id}/section",
+          "summary": "Replace the body of one section",
+          "scope": "docs:write",
+          "curl": "curl -X PUT \"{base}/api/v1/documents/$DOC_ID/section\" \\\n  -H \"Authorization: Bearer $TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"heading\":\"Day one\",\"content\":\"Collect your laptop.\"}'"
+        }
+      ]
+    },
+    {
+      "tag": "Folders",
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/api/v1/tree",
+          "summary": "Folder tree and document list",
+          "scope": "docs:read",
+          "curl": "curl \"{base}/api/v1/tree\" \\\n  -H \"Authorization: Bearer $TOKEN\""
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/folders",
+          "summary": "Create a folder (a path such as \"Teams/Support\" creates missing parents)",
+          "scope": "docs:write",
+          "curl": "curl -X POST \"{base}/api/v1/folders\" \\\n  -H \"Authorization: Bearer $TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"path\":\"Teams/Support\"}'"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/v1/folders/{id}",
+          "summary": "Rename or move a folder",
+          "scope": "docs:write",
+          "curl": "curl -X PATCH \"{base}/api/v1/folders/$FOLDER_ID\" \\\n  -H \"Authorization: Bearer $TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"name\":\"Customer support\"}'"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/v1/folders/{id}",
+          "summary": "Delete a folder and everything in it",
+          "scope": "docs:delete",
+          "curl": "curl -X DELETE \"{base}/api/v1/folders/$FOLDER_ID\" \\\n  -H \"Authorization: Bearer $TOKEN\""
+        }
+      ]
+    },
+    {
+      "tag": "Search",
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/api/v1/search",
+          "summary": "Full-text search",
+          "scope": "docs:read",
+          "curl": "curl \"{base}/api/v1/search?q=refunds&limit=5\" \\\n  -H \"Authorization: Bearer $TOKEN\""
+        }
+      ]
+    },
+    {
+      "tag": "Versions",
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/api/v1/documents/{id}/versions",
+          "summary": "List versions",
+          "scope": "docs:read",
+          "curl": "curl \"{base}/api/v1/documents/$DOC_ID/versions\" \\\n  -H \"Authorization: Bearer $TOKEN\""
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/documents/{id}/versions",
+          "summary": "Save a named snapshot",
+          "scope": "docs:write",
+          "curl": "curl -X POST \"{base}/api/v1/documents/$DOC_ID/versions\" \\\n  -H \"Authorization: Bearer $TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"label\":\"Before the rewrite\"}'"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/documents/{id}/versions/{versionId}",
+          "summary": "Read a version including its content",
+          "scope": "docs:read",
+          "curl": "curl \"{base}/api/v1/documents/$DOC_ID/versions/$VERSION_ID\" \\\n  -H \"Authorization: Bearer $TOKEN\""
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/documents/{id}/versions/{versionId}/restore",
+          "summary": "Restore a version",
+          "scope": "docs:write",
+          "curl": "curl -X POST \"{base}/api/v1/documents/$DOC_ID/versions/$VERSION_ID/restore\" \\\n  -H \"Authorization: Bearer $TOKEN\""
+        }
+      ]
+    },
+    {
+      "tag": "Attachments",
+      "endpoints": [
+        {
+          "method": "POST",
+          "path": "/api/v1/attachments",
+          "summary": "Upload an image or file to use in documents",
+          "scope": "docs:write",
+          "curl": "curl -X POST \"{base}/api/v1/attachments\" \\\n  -H \"Authorization: Bearer $TOKEN\" \\\n  -F \"file=@owl.png\""
+        }
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "search_documents",
+      "description": "Full-text search across all documents. Returns paths, ids and snippets.",
+      "scope": "docs:read",
+      "args": [
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": ""
+        }
+      ],
+      "example": "{\"query\":\"refunds\",\"limit\":5}"
+    },
+    {
+      "name": "list_documents",
+      "description": "Lists documents, optionally inside one folder, with paging.",
+      "scope": "docs:read",
+      "args": [
+        {
+          "name": "folder",
+          "type": "string",
+          "required": false,
+          "description": "Folder path; omit for all documents"
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "offset",
+          "type": "integer",
+          "required": false,
+          "description": ""
+        }
+      ],
+      "example": "{\"folder\":\"Handbook\",\"limit\":20}"
+    },
+    {
+      "name": "list_folders",
+      "description": "Lists every folder path in the knowledge base.",
+      "scope": "docs:read",
+      "args": [],
+      "example": "{}"
+    },
+    {
+      "name": "read_document",
+      "description": "Reads the Markdown of a document. Returns metadata (including the etag) followed by the content.",
+      "scope": "docs:read",
+      "args": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": false,
+          "description": "Document id (UUID)"
+        },
+        {
+          "name": "path",
+          "type": "string",
+          "required": false,
+          "description": "Document path such as \"Handbook/Onboarding\" (.md is optional)"
+        },
+        {
+          "name": "maxChars",
+          "type": "integer",
+          "required": false,
+          "description": ""
+        }
+      ],
+      "example": "{\"path\":\"Handbook/Onboarding\"}"
+    },
+    {
+      "name": "get_outline",
+      "description": "Lists the headings of a document so you can read or edit one section.",
+      "scope": "docs:read",
+      "args": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": false,
+          "description": "Document id (UUID)"
+        },
+        {
+          "name": "path",
+          "type": "string",
+          "required": false,
+          "description": "Document path such as \"Handbook/Onboarding\" (.md is optional)"
+        }
+      ],
+      "example": "{\"path\":\"Handbook/Onboarding\"}"
+    },
+    {
+      "name": "read_section",
+      "description": "Reads a single section (heading and everything under it).",
+      "scope": "docs:read",
+      "args": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": false,
+          "description": "Document id (UUID)"
+        },
+        {
+          "name": "path",
+          "type": "string",
+          "required": false,
+          "description": "Document path such as \"Handbook/Onboarding\" (.md is optional)"
+        },
+        {
+          "name": "heading",
+          "type": "string",
+          "required": false,
+          "description": "Heading text of the section"
+        },
+        {
+          "name": "index",
+          "type": "integer",
+          "required": false,
+          "description": "Section index from get_outline, when headings repeat"
+        }
+      ],
+      "example": "{\"path\":\"Handbook/Onboarding\",\"heading\":\"Day one\"}"
+    },
+    {
+      "name": "list_versions",
+      "description": "Lists saved versions of a document.",
+      "scope": "docs:read",
+      "args": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": false,
+          "description": "Document id (UUID)"
+        },
+        {
+          "name": "path",
+          "type": "string",
+          "required": false,
+          "description": "Document path such as \"Handbook/Onboarding\" (.md is optional)"
+        }
+      ],
+      "example": "{\"path\":\"Handbook/Onboarding\"}"
+    },
+    {
+      "name": "create_document",
+      "description": "Creates a Markdown document at a path such as \"Support/Runbooks/Restart service\". Missing folders are created.",
+      "scope": "docs:write",
+      "args": [
+        {
+          "name": "path",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "content",
+          "type": "string",
+          "required": false,
+          "description": ""
+        }
+      ],
+      "example": "{\"path\":\"Handbook/Refunds\",\"content\":\"# Refunds\"}"
+    },
+    {
+      "name": "append_to_document",
+      "description": "Adds Markdown at the end of a document or at the end of one section. Safe while people are editing.",
+      "scope": "docs:write",
+      "args": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": false,
+          "description": "Document id (UUID)"
+        },
+        {
+          "name": "path",
+          "type": "string",
+          "required": false,
+          "description": "Document path such as \"Handbook/Onboarding\" (.md is optional)"
+        },
+        {
+          "name": "heading",
+          "type": "string",
+          "required": false,
+          "description": "Heading text of the section"
+        },
+        {
+          "name": "index",
+          "type": "integer",
+          "required": false,
+          "description": "Section index from get_outline, when headings repeat"
+        },
+        {
+          "name": "content",
+          "type": "string",
+          "required": true,
+          "description": ""
+        }
+      ],
+      "example": "{\"path\":\"Handbook/Onboarding\",\"heading\":\"Day one\",\"content\":\"- Meet the team\"}"
+    },
+    {
+      "name": "replace_section",
+      "description": "Replaces the body under one heading (the heading stays; if your text starts with that same heading, as read_section returns it, the repeat is ignored). A restore point of the old text is kept.",
+      "scope": "docs:write",
+      "args": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": false,
+          "description": "Document id (UUID)"
+        },
+        {
+          "name": "path",
+          "type": "string",
+          "required": false,
+          "description": "Document path such as \"Handbook/Onboarding\" (.md is optional)"
+        },
+        {
+          "name": "heading",
+          "type": "string",
+          "required": false,
+          "description": "Heading text of the section"
+        },
+        {
+          "name": "index",
+          "type": "integer",
+          "required": false,
+          "description": "Section index from get_outline, when headings repeat"
+        },
+        {
+          "name": "content",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "expectedEtag",
+          "type": "string",
+          "required": false,
+          "description": "ETag from your last read; the write is rejected if the document changed since"
+        }
+      ],
+      "example": "{\"path\":\"Handbook/Onboarding\",\"heading\":\"Day one\",\"content\":\"Collect your laptop.\"}"
+    },
+    {
+      "name": "update_document",
+      "description": "Replaces the entire content. Prefer append_to_document or replace_section. A restore point of the old text is kept.",
+      "scope": "docs:write",
+      "args": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": false,
+          "description": "Document id (UUID)"
+        },
+        {
+          "name": "path",
+          "type": "string",
+          "required": false,
+          "description": "Document path such as \"Handbook/Onboarding\" (.md is optional)"
+        },
+        {
+          "name": "content",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "expectedEtag",
+          "type": "string",
+          "required": false,
+          "description": "ETag from your last read; the write is rejected if the document changed since"
+        }
+      ],
+      "example": "{\"path\":\"Handbook/Onboarding\",\"content\":\"# New text\"}"
+    },
+    {
+      "name": "create_folder",
+      "description": "Creates a folder path such as \"Support/Runbooks\"; missing parents are created.",
+      "scope": "docs:write",
+      "args": [
+        {
+          "name": "path",
+          "type": "string",
+          "required": true,
+          "description": ""
+        }
+      ],
+      "example": "{\"path\":\"Teams/Support\"}"
+    },
+    {
+      "name": "move_document",
+      "description": "Renames a document and/or moves it to another folder.",
+      "scope": "docs:write",
+      "args": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": false,
+          "description": "Document id (UUID)"
+        },
+        {
+          "name": "path",
+          "type": "string",
+          "required": false,
+          "description": "Document path such as \"Handbook/Onboarding\" (.md is optional)"
+        },
+        {
+          "name": "newName",
+          "type": "string",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "newFolder",
+          "type": "string",
+          "required": false,
+          "description": "Folder path; empty string moves to the top level"
+        }
+      ],
+      "example": "{\"path\":\"Handbook/Onboarding\",\"newName\":\"New starters\",\"newFolder\":\"Teams\"}"
+    },
+    {
+      "name": "delete_document",
+      "description": "Permanently deletes a document.",
+      "scope": "docs:delete",
+      "args": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": false,
+          "description": "Document id (UUID)"
+        },
+        {
+          "name": "path",
+          "type": "string",
+          "required": false,
+          "description": "Document path such as \"Handbook/Onboarding\" (.md is optional)"
+        }
+      ],
+      "example": "{\"path\":\"Handbook/Onboarding\"}"
+    },
+    {
+      "name": "upload_attachment",
+      "description": "Uploads an image or file so that a document can show it. Send exactly one of dataBase64 or url. Uploading does not change any document: put the returned \"markdown\" line into a document with append_to_document or create_document, otherwise nobody will see the file. At most 25 MB. PNG, JPEG, GIF, WebP and AVIF are shown as pictures; every other type becomes a download link.",
+      "scope": "docs:write",
+      "args": [
+        {
+          "name": "fileName",
+          "type": "string",
+          "required": true,
+          "description": "File name with extension, such as \"owl.png\""
+        },
+        {
+          "name": "dataBase64",
+          "type": "string",
+          "required": false,
+          "description": "The bytes of the file as base64, without a \"data:\" prefix"
+        },
+        {
+          "name": "url",
+          "type": "string",
+          "required": false,
+          "description": "Public https address to download the file from"
+        },
+        {
+          "name": "documentId",
+          "type": "string",
+          "required": false,
+          "description": "Id of the document the file belongs to. It is recorded with the file; the document text is not changed"
+        }
+      ],
+      "example": "{\"fileName\":\"owl.png\",\"url\":\"https://example.com/owl.png\"}"
+    }
+  ]
+}
