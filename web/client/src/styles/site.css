@@ -209,11 +209,12 @@ html[data-theme='light'] .t-k { color: #0b6f66; }
 .site-prose__section { padding: 8px 0 28px; scroll-margin-top: 84px; }
 .site-prose__section + .site-prose__section { border-top: 1px solid var(--border); padding-top: 32px; }
 .site-prose p, .site-prose li { color: var(--text); }
-.site-prose ul, .site-prose ol { padding-left: 22px; display: grid; gap: 8px; }
+.site-prose ul, .site-prose ol { padding-left: 22px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .site-prose code, .site-prose kbd { font-family: Consolas, 'Cascadia Mono', monospace; font-size: 0.9em; background: var(--inline-code-bg); padding: 1px 6px; border-radius: 5px; }
 .site-prose kbd { border: 1px solid var(--border); background: var(--surface); box-shadow: 0 1px 0 var(--border); }
 .site-prose pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; overflow-x: auto; }
 .site-prose pre code { background: none; padding: 0; }
+.site-prose p code, .site-prose li code, .site-prose summary code { overflow-wrap: anywhere; }
 .site-prose table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 15px; }
 .site-scroll { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .site-scroll:focus-visible, .site-prose pre:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -225,7 +226,7 @@ html[data-theme='light'] .t-k { color: #0b6f66; }
 .site-prose.site-narrow h2 { margin-top: 36px; }
 .site-prose.site-narrow h2:first-child { margin-top: 0; }
 
-.site-faq { display: grid; gap: 10px; }
+.site-faq { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .site-faq details { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 0 16px; }
 .site-faq summary { cursor: pointer; padding: 14px 0; font-weight: 600; }
 .site-faq details[open] summary { color: var(--accent); }
