@@ -115,7 +115,8 @@ export function loadConfig(env: Env = process.env): Config {
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean),
-    sessionTtlHours: num(env.SESSION_TTL_HOURS, 12, 1),
+    // 7 days without use; every visit renews it, up to sessionMaxDays after sign-in
+    sessionTtlHours: num(env.SESSION_TTL_HOURS, 168, 1),
     sessionMaxDays: num(env.SESSION_MAX_DAYS, 30, 1),
     rateLimitPerMin: num(env.RATE_LIMIT_PER_MIN, 1200, 1),
     loginMaxPerMin: num(env.LOGIN_MAX_PER_MIN, 30, 1),

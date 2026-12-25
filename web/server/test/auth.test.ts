@@ -154,6 +154,39 @@ describe('auth', () => {
     expect((await a.post('/api/auth/change-password', { currentPassword: 'Brand-New-Pass-1', newPassword: PASSWORD })).status).toBe(204);
   });
 
+  it('remembers a sign-in for at least a week after the browser is closed, up to the absolute limit', async () => {
+    const week = 7 * 86_400;
+    const own = await makeEnv();
+    const t = await makeTenant(own, await superadmin(own), 'remember');
+    const login = await own.app.inject({
+      method: 'POST',
+      url: '/api/auth/login',
+      headers: { 'content-type': 'application/json', 'x-requested-with': 'mdhub' },
+      payload: JSON.stringify({ company: t.slug, username: 'editor', password: PASSWORD }),
+    });
+    const cookie = login.cookies.find((x) => x.name === 'mdhub_sid')!;
+    // Max-Age makes it a persistent cookie; without it the browser drops it on close
+    expect(cookie.maxAge).toBeGreaterThanOrEqual(week);
+    const id = createHash('sha256').update(cookie.value).digest('hex');
+    const me = () => own.app.inject({ method: 'GET', url: '/api/auth/me', headers: { cookie: `mdhub_sid=${cookie.value}` } });
+    const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+    const expiresIn = () => Date.parse(own.ctx.db.get<{ e: string }>('SELECT expires_at AS e FROM sessions WHERE id = ?', id)!.e) - Date.now();
+    expect(expiresIn()).toBeGreaterThan((week - 60) * 1000);
+
+    // six idle days later the person is still signed in, and the visit renews both the session and the cookie
+    own.ctx.db.run('UPDATE sessions SET created_at = ?, last_seen_at = ?, expires_at = ? WHERE id = ?', ago(6), ago(6), ago(-1), id);
+    const back = await me();
+    expect(back.statusCode).toBe(200);
+    expect(back.cookies.find((x) => x.name === 'mdhub_sid')?.maxAge).toBeGreaterThanOrEqual(week);
+    expect(expiresIn()).toBeGreaterThan((week - 60) * 1000);
+
+    // renewing never goes past SESSION_MAX_DAYS after the sign-in
+    own.ctx.db.run('UPDATE sessions SET created_at = ?, last_seen_at = ? WHERE id = ?', ago(29), ago(1), id);
+    expect((await me()).statusCode).toBe(200);
+    expect(expiresIn()).toBeLessThanOrEqual(86_400_000);
+    await own.close();
+  });
+
   it('expires idle sessions (sliding expiry) and disabled users lose access immediately', async () => {
     const c = new Client(env);
     await c.login('authco', 'viewer', PASSWORD).catch(() => undefined);

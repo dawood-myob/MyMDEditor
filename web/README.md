@@ -100,6 +100,8 @@ Set via `.env` / compose environment (full list with extra tunables in `docs/API
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | `admin` / `ChangeMe-Now-123` | bootstrap platform admin, created once; password change is forced |
 | `COOKIE_SECURE` | `false` | set `true` when served over HTTPS |
 | `TRUST_PROXY` | `false` | set `true` behind a reverse proxy |
+| `SESSION_TTL_HOURS` | `168` | how long a sign-in is remembered without use, also after the browser is closed (7 days). Every visit renews it |
+| `SESSION_MAX_DAYS` | `30` | a new sign-in is needed after this many days in any case |
 | `SEED_DEMO` | `false` | create demo company `acme` |
 | `LOG_LEVEL` | `info` | log verbosity |
 | `MAX_UPLOAD_MB` | `50` | import size limit |
