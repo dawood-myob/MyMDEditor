@@ -110,7 +110,7 @@ export function PrivacyPage() {
         </Section>
 
         <Section id="storage" title="Cookies and browser storage">
-          <p>One cookie is used, and it is strictly necessary: the session cookie that keeps you signed in. It is HttpOnly (scripts cannot read it), SameSite=Strict, and marked Secure when the site is served over HTTPS.</p>
+          <p>One cookie is used, and it is strictly necessary: the session cookie that keeps you signed in. It is HttpOnly (scripts cannot read it), SameSite=Strict, and marked Secure when the site is served over HTTPS. By default it is kept for 7 days after your last visit and for 30 days after you sign in at most, also when you close the browser; signing out ends it at once.</p>
           <p>Your browser's local storage keeps a few preferences on your device only:</p>
           <ul>
             <li>your theme (light or dark);</li>
